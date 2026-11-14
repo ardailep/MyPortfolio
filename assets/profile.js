@@ -14,19 +14,14 @@
         headline: { en: "3D Artist & Game Developer", tr: "3D Sanatçı ve Oyun Geliştirici" },
         sub: { en: "Sculpture student at Anadolu University", tr: "Anadolu Üniversitesi Heykel öğrencisi" },
         about: {
-            en: "Hi! I'm Teoman. I'm 20, and I'm a designer and 3D modeler. I've been making 3D assets and environments for games and digital projects for several years now.\n\nI'm also studying Sculpture at Anadolu University, so I work on physical pieces as well as digital ones.\n\nI mostly go for a stylized, hand-painted look. I usually work in Blender and Roblox Studio, and I know enough Luau to script my own things in Roblox.",
-            tr: "Selam! Ben Teoman. 20 yaşındayım; tasarımcı ve 3D modelciyim. Birkaç yıldır oyunlar ve dijital projeler için 3D modeller ve ortamlar yapıyorum.\n\nBir yandan da Anadolu Üniversitesi'nde Heykel okuyorum, yani hem elle hem de bilgisayarda üretiyorum.\n\nGenelde stilize, el boyaması tarzında çalışıyorum. En çok Blender ve Roblox Studio kullanıyorum; Roblox'ta kendi işlerimi kodlayacak kadar da Luau biliyorum.",
+            en: "Hi! I'm Teoman. I'm 20, and I'm a designer and 3D modeler. I've been making 3D assets and environments for games and digital projects for several years now.\n\nI'm also studying Sculpture at Anadolu University, so I work on physical pieces as well as digital ones.\n\nI mostly go for a stylized, hand-painted look. I usually work in Blender and Roblox Studio.",
+            tr: "Selam! Ben Teoman. 20 yaşındayım; tasarımcı ve 3D modelciyim. Birkaç yıldır oyunlar ve dijital projeler için 3D modeller ve ortamlar yapıyorum.\n\nBir yandan da Anadolu Üniversitesi'nde Heykel okuyorum, yani hem elle hem de bilgisayarda üretiyorum.\n\nGenelde stilize, el boyaması tarzında çalışıyorum. En çok Blender ve Roblox Studio kullanıyorum.",
         },
         experience: [
             {
                 title: { en: "3D Artist", tr: "3D Sanatçı" },
                 sub: { en: "Games and digital projects · Blender", tr: "Oyunlar ve dijital projeler · Blender" },
                 text: { en: "3D assets and environments, mostly in a stylized, hand-painted look.", tr: "Çoğunlukla stilize, el boyaması tarzında 3D modeller ve ortamlar." },
-            },
-            {
-                title: { en: "Roblox Developer", tr: "Roblox Geliştirici" },
-                sub: { en: "Roblox Studio · Luau", tr: "Roblox Studio · Luau" },
-                text: { en: "I build games and environments in Roblox Studio and script my own systems in Luau.", tr: "Roblox Studio'da oyun ve ortam yapıyorum, kendi sistemlerimi Luau ile kodluyorum." },
             },
         ],
         education: [
@@ -40,7 +35,6 @@
             { en: "Sculpture", tr: "Heykel" },
             { en: "Blender", tr: "Blender" },
             { en: "Roblox Studio", tr: "Roblox Studio" },
-            { en: "Luau", tr: "Luau" },
         ],
         contacts: [
             { label: { en: "X (Twitter)", tr: "X (Twitter)" }, text: "@swaxilep", url: "https://x.com/swaxilep" },
