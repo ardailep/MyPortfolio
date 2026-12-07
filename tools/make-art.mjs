@@ -1,5 +1,5 @@
-// Kullanım: node tools/make-faces.mjs
-// Edge ya da Chrome'u gizli açıp yüzleri hesaplar ve hepsini faces.js dosyasına gömer
+// Kullanım: node tools/make-art.mjs
+// Edge ya da Chrome'u gizli açıp figürü hesaplar, hepsini art.js dosyasına gömer
 // (ayrı resim dosyası olsaydı index.html bilgisayardan açılınca çalışmazdı).
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -9,14 +9,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-const FACES = {
-  stare:   { mouth: 0.02, wide: 0,    eyes: 0, seed: 3,  blood: 0.3 },
-  grin:    { mouth: 0.05, wide: 1,    eyes: 0, seed: 11, blood: 0.7 },
-  white:   { mouth: 0.22, wide: 0,    eyes: 1, seed: 23, blood: 1 },
-  eyeless: { mouth: 0.12, wide: 0.75, eyes: 2, seed: 41, blood: 0.5 },
-  gape:    { mouth: 0.55, wide: 0,    eyes: 0, seed: 29, blood: 0.8 },
-  scream1: { mouth: 1,    wide: 0.25, eyes: 0, seed: 5,  blood: 1 },
-  scream2: { mouth: 0.75, wide: 0.85, eyes: 1, seed: 17, blood: 1 },
+const ART = {
+  // boydan: sahnelerde duran figür
+  full: { width: 640, height: 1280, center: [0, -0.1], zoom: 2.06, tilt: 0,
+    keyDir: [-0.35, 0.25, 0.9], keyColor: [0.75, 0.72, 0.68], rimColor: [0.5, 0.6, 0.78], sideColor: [0.3, 0.26, 0.2] },
+  // yakın plan: jumpscare
+  close: { width: 768, height: 960, center: [0, 1.04], zoom: 0.96, tilt: 0,
+    keyDir: [0.15, -0.75, 0.65], keyColor: [1.25, 1.1, 0.9], rimColor: [0.4, 0.5, 0.7], sideColor: [0.55, 0.04, 0.03] },
+  tilted: { width: 768, height: 960, center: [0, 1.04], zoom: 0.96, tilt: 0.24,
+    keyDir: [0.75, -0.25, 0.6], keyColor: [1.1, 1.0, 0.85], rimColor: [0.6, 0.1, 0.08], sideColor: [0.35, 0.45, 0.65] },
 };
 
 const browser = [
@@ -24,7 +25,7 @@ const browser = [
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
 ].find(existsSync);
-const profile = mkdtempSync(join(tmpdir(), 'faces-'));
+const profile = mkdtempSync(join(tmpdir(), 'art-'));
 const proc = spawn(browser, ['--headless=new', '--remote-debugging-port=9335', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -45,19 +46,17 @@ const run = async expression => {
   return reply.result.value;
 };
 
-writeFileSync(join(profile, 'page.html'), `<script src="${pathToFileURL(join(here, 'face.js')).href}"></script>`);
+writeFileSync(join(profile, 'page.html'), `<script src="${pathToFileURL(join(here, 'figure.js')).href}"></script>`);
 await send('Page.navigate', { url: pathToFileURL(join(profile, 'page.html')).href });
 await sleep(1500);
 
 const images = {};
-for (const [name, options] of Object.entries(FACES)) {
-  images[name] = await run(`Faces.render(${JSON.stringify(options)}).toDataURL('image/webp', 0.9)`);
+for (const [name, options] of Object.entries(ART)) {
+  images[name] = await run(`Figure.render(${JSON.stringify(options)}).toDataURL('image/webp', 0.9)`);
   console.log(name, Math.round(images[name].length / 1024), 'KB');
 }
-writeFileSync(join(here, '..', 'faces.js'),
-  `// Otomatik üretildi: node tools/make-faces.mjs
-const FACE_IMAGES = ${JSON.stringify(images, null, 1)};
-`);
+writeFileSync(join(here, '..', 'art.js'),
+  `// Otomatik üretildi: node tools/make-art.mjs\nconst ART = ${JSON.stringify(images, null, 1)};\n`);
 
 await send('Browser.close');
 proc.kill();

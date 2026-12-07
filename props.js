@@ -1,11 +1,11 @@
-// Hikâyedeki çizimler: Misafir, üçgendeki göz, fenerli yabancı ve ipuçları.
+// Şifre sembolleri ve fenerle bulunan ipuçları. Hepsi canlandırma: köşelerinde "temsilî" yazar.
 const Props = (() => {
   const rand = (a, b) => a + Math.random() * (b - a);
 
   function layer(w, h) {
     const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
+    c.width = Math.ceil(w);
+    c.height = Math.ceil(h);
     return [c, c.getContext('2d')];
   }
 
@@ -17,181 +17,69 @@ const Props = (() => {
     g.stroke();
   }
 
-  /* ---------- Misafir ---------- */
-
-  const guest = (() => {
-    const [c, g] = layer(420, 900);
-    g.lineCap = g.lineJoin = 'round';
-    g.fillStyle = g.strokeStyle = g.shadowColor = '#020202';
-    g.shadowBlur = 12;
-
-    // sırtından çıkan kuru dallar
-    (function branch(x, y, angle, length, width, depth) {
-      const nx = x + Math.cos(angle) * length, ny = y + Math.sin(angle) * length;
-      stroke(g, width, [[x, y], [nx, ny]]);
-      if (!depth) return;
-      branch(nx, ny, angle - rand(0.3, 0.8), length * 0.74, width * 0.65, depth - 1);
-      branch(nx, ny, angle + rand(0.3, 0.8), length * 0.68, width * 0.65, depth - 1);
-    })(185, 300, -2.05, 82, 10, 4);
-
-    // yere kadar yırtık, ıslak bir örtü
+  // Çarpı geçirilmiş daire
+  function symbol(g, x, y, r, width) {
+    g.lineWidth = width;
     g.beginPath();
-    g.moveTo(165, 250);
-    g.bezierCurveTo(105, 280, 140, 520, 105, 790);
-    for (let x = 105; x < 300; x += 15) g.lineTo(x + 7, rand(690, 760)), g.lineTo(x + 15, rand(780, 850));
-    g.bezierCurveTo(268, 520, 312, 285, 255, 250);
-    g.quadraticCurveTo(210, 215, 165, 250);
-    g.fill();
-
-    stroke(g, 17, [[162, 270], [92, 440], [112, 650], [78, 800]]);
-    stroke(g, 17, [[258, 270], [330, 430], [305, 640], [345, 815]]);
-    for (const [x, y] of [[78, 800], [345, 815]]) {
-      for (let i = -2; i <= 2; i++) stroke(g, 5, [[x, y], [x + i * 13, y + 40], [x + i * 17, y + 88 - Math.abs(i) * 7]]);
-    }
-    stroke(g, 16, [[175, 760], [168, 890]]);
-    stroke(g, 16, [[245, 760], [256, 890]]);
-
-    // yana kırılmış boyun
-    g.lineWidth = 24;
-    g.beginPath();
-    g.moveTo(210, 250);
-    g.bezierCurveTo(205, 120, 215, 80, 285, 125);
+    g.arc(x, y, r, 0, Math.PI * 2);
     g.stroke();
+    stroke(g, width, [[x - r * 1.55, y], [x + r * 1.55, y]]);
+    stroke(g, width, [[x, y - r * 1.55], [x, y + r * 1.55]]);
+  }
 
-    // yatık kafa: göz yok, sadece dikilmiş bir yarık
+  const LETTERS = 'ABCDEFGHJKLMNPRSTUVWYZ';
+
+  // Anlamı olmayan bir şifre işareti: harfler, ters harfler, daireler, üçgenler
+  function glyph(g, x, y, size) {
+    const r = size * 0.38;
+    const width = Math.max(1, size * 0.09);
     g.save();
-    g.translate(305, 152);
-    g.rotate(1.75);
-    g.shadowBlur = 8;
-    const skin = g.createRadialGradient(-8, -10, 4, 0, 0, 58);
-    skin.addColorStop(0, '#d2cbbc');
-    skin.addColorStop(0.7, '#8c857a');
-    skin.addColorStop(1, '#262320');
-    g.fillStyle = skin;
-    g.beginPath();
-    g.ellipse(0, 0, 40, 56, 0, 0, Math.PI * 2);
-    g.fill();
-    g.shadowBlur = 0;
-    g.strokeStyle = '#2a0404';
-    stroke(g, 6, [[1, -30], [-3, -5], [3, 18], [0, 42]]);
-    g.strokeStyle = '#0c0a09';
-    for (let y = -24; y < 40; y += 9) stroke(g, 2, [[-9, y + rand(-3, 3)], [9, y + rand(-3, 3)]]);
-    g.restore();
-    return c;
-  })();
-
-  /* ---------- üçgendeki göz ---------- */
-
-  // look: gözün baktığı nokta, open: 0 kapalı, 1 açık
-  function eye(g, x, y, size, look, open, alpha, time) {
-    const top = [x, y - size * 0.62];
-    const left = [x - size * 0.6, y + size * 0.42];
-    const right = [x + size * 0.6, y + size * 0.42];
-    g.save();
-    g.globalAlpha = alpha;
+    g.translate(x + rand(-1, 1), y + rand(-1, 1));
+    g.rotate(rand(-0.09, 0.09));
+    g.lineWidth = width;
     g.lineCap = 'round';
-    g.strokeStyle = '#8d7a3f';
-    g.shadowColor = '#c9a94d';
-    g.shadowBlur = 18;
-
-    for (let i = 0; i < 28; i++) { // ışınlar
-      const a = i / 28 * Math.PI * 2 + time * 0.03;
-      const from = size * (0.74 + (i % 2) * 0.05);
-      stroke(g, 1.2, [[x + Math.cos(a) * from, y + Math.sin(a) * from], [x + Math.cos(a) * size * 1.02, y + Math.sin(a) * size * 1.02]]);
+    const kind = Math.floor(rand(0, 12));
+    if (kind < 5) {
+      if (kind > 2) g.scale(kind === 3 ? -1 : 1, kind === 4 ? -1 : 1); // aynadaki harfler
+      g.font = `${size}px "Courier New", monospace`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(LETTERS[Math.floor(rand(0, LETTERS.length))], 0, 0);
+    } else if (kind === 5) {
+      symbol(g, 0, 0, r * 0.65, width);
+    } else if (kind === 6 || kind === 7) {
+      g.beginPath();
+      g.arc(0, 0, r, 0, Math.PI * 2);
+      g.stroke();
+      g.beginPath();
+      if (kind === 6) g.arc(0, 0, r, Math.PI / 2, Math.PI * 1.5);
+      else g.arc(0, 0, r * 0.3, 0, Math.PI * 2);
+      g.fill();
+    } else if (kind === 8 || kind === 9) {
+      g.beginPath();
+      g.moveTo(0, -r);
+      g.lineTo(r, r);
+      g.lineTo(-r, r);
+      g.closePath();
+      kind === 8 ? g.stroke() : g.fill();
+    } else if (kind === 10) {
+      g.strokeRect(-r, -r, r * 2, r * 2);
+      g.fillRect(-r, -r, r, r * 2);
+    } else {
+      stroke(g, width, [[-r, r], [0, -r], [r, r]]);
+      stroke(g, width, [[-r, 0], [r, 0]]);
     }
-    g.fillStyle = 'rgba(8,6,3,.75)';
-    g.beginPath();
-    g.moveTo(...top);
-    g.lineTo(...left);
-    g.lineTo(...right);
-    g.closePath();
-    g.fill();
-    g.lineWidth = size * 0.022;
-    g.stroke();
-    g.shadowBlur = 0;
-    for (let i = 1; i <= 4; i++) { // taş sıraları
-      const row = y + size * (0.42 - i * 0.06);
-      const half = size * 0.6 * (row - top[1]) / (size * 1.04);
-      stroke(g, 1, [[x - half, row], [x + half, row]]);
-    }
-
-    const w = size * 0.28, h = size * 0.16 * open, cy = y - size * 0.02;
-    g.beginPath();
-    g.moveTo(x - w, cy);
-    g.quadraticCurveTo(x, cy - h * 2, x + w, cy);
-    g.quadraticCurveTo(x, cy + h * 2, x - w, cy);
-    g.save();
-    g.clip();
-    g.fillStyle = '#cfc5a8';
-    g.fillRect(x - w, cy - w, w * 2, w * 2);
-    const dx = look.x - x, dy = look.y - cy, far = Math.hypot(dx, dy) || 1;
-    const ix = x + dx / far * Math.min(far, w * 0.35), iy = cy + dy / far * Math.min(far, size * 0.05);
-    g.fillStyle = '#5d0d08';
-    g.beginPath();
-    g.arc(ix, iy, size * 0.1, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = '#000';
-    g.beginPath();
-    g.ellipse(ix, iy, size * 0.022, size * 0.07, 0, 0, Math.PI * 2);
-    g.fill();
-    g.restore();
-    g.lineWidth = size * 0.016;
-    g.stroke();
     g.restore();
   }
 
-  /* ---------- fenerli yabancı ---------- */
-
-  const stranger = (() => {
-    const [c, g] = layer(420, 900);
-    g.lineCap = g.lineJoin = 'round';
-    g.fillStyle = g.strokeStyle = g.shadowColor = '#030303';
-    g.shadowBlur = 12;
-    g.beginPath(); // şapka
-    g.ellipse(205, 178, 82, 17, -0.05, 0, Math.PI * 2);
-    g.fill();
-    g.beginPath();
-    g.moveTo(165, 175);
-    g.quadraticCurveTo(168, 100, 207, 112);
-    g.quadraticCurveTo(250, 104, 246, 172);
-    g.fill();
-    g.beginPath(); // kafa
-    g.ellipse(206, 215, 40, 46, 0, 0, Math.PI * 2);
-    g.fill();
-    g.beginPath(); // uzun palto
-    g.moveTo(150, 265);
-    g.quadraticCurveTo(206, 235, 262, 265);
-    g.quadraticCurveTo(292, 420, 312, 700);
-    g.lineTo(100, 700);
-    g.quadraticCurveTo(122, 420, 150, 265);
-    g.fill();
-    stroke(g, 52, [[172, 690], [166, 890]]);
-    stroke(g, 52, [[244, 690], [254, 890]]);
-    stroke(g, 34, [[155, 285], [112, 430], [118, 555]]);
-    stroke(g, 34, [[258, 285], [322, 390], [338, 478]]);
-    // elindeki gaz lambası
-    const glow = g.createRadialGradient(342, 545, 4, 342, 545, 78);
-    glow.addColorStop(0, 'rgba(255,214,130,1)');
-    glow.addColorStop(0.2, 'rgba(235,160,60,.75)');
-    glow.addColorStop(1, 'rgba(235,160,60,0)');
-    g.shadowBlur = 0;
-    g.fillStyle = glow;
-    g.fillRect(264, 467, 156, 156);
-    stroke(g, 4, [[338, 480], [318, 520], [366, 520], [338, 480]]);
-    stroke(g, 5, [[320, 520], [320, 575], [364, 575], [364, 520]]);
-    return c;
-  })();
-
-  /* ---------- ipuçları ---------- */
-
-  function paper(color) {
-    const [c, g] = layer(500, 640);
+  function paper(color, w = 500, h = 640) {
+    const [c, g] = layer(w, h);
     g.fillStyle = color;
-    g.fillRect(0, 0, 500, 640);
-    for (let i = 0; i < 40; i++) {
-      const x = rand(0, 500), y = rand(0, 640), r = rand(10, 90);
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 36; i++) {
+      const x = rand(0, w), y = rand(0, h), r = rand(10, 90);
       const stain = g.createRadialGradient(x, y, 0, x, y, r);
-      stain.addColorStop(0, 'rgba(80,55,25,.16)');
+      stain.addColorStop(0, 'rgba(80,55,25,.15)');
       stain.addColorStop(1, 'rgba(80,55,25,0)');
       g.fillStyle = stain;
       g.fillRect(x - r, y - r, r * 2, r * 2);
@@ -201,126 +89,122 @@ const Props = (() => {
     return [c, g];
   }
 
-  // Gerçek belge sanılmasın diye hepsinin köşesine "temsilî" yazılır.
   function mark(g) {
     g.textAlign = 'right';
-    g.fillStyle = '#6e0a0a';
+    g.textBaseline = 'alphabetic';
+    g.fillStyle = '#8a1010';
     g.font = 'italic 20px "Times New Roman", serif';
-    g.fillText('temsilî', 482, 624);
+    g.fillText('temsilî', 484, 626);
   }
 
-  function newspaper() {
-    const [c, g] = paper('#b9ad90');
-    g.font = 'bold 66px "Times New Roman", serif';
-    g.fillText('MÜNCHEN', 250, 82);
-    stroke(g, 4, [[24, 102], [476, 102]]);
-    g.font = '22px "Times New Roman", serif';
-    g.fillText('März 1922', 250, 132);
-    stroke(g, 2, [[24, 146], [476, 146]]);
-    g.fillStyle = '#565044';
-    g.fillRect(262, 172, 208, 150);
-    g.fillStyle = 'rgba(30,24,18,.65)';
-    for (const x of [30, 262]) {
-      for (let y = x === 30 ? 176 : 350; y < 592; y += 14) {
-        let at = x;
-        while (at < x + 200) {
-          const w = Math.min(rand(8, 34), x + 208 - at);
-          g.fillRect(at, y, w, 5);
-          at += w + 6;
-        }
-      }
-    }
-    mark(g);
-    return c;
-  }
-
-  // kardaki izler: ormandan kapıya, geri dönüşü yok (eski bir gece fotoğrafı gibi)
-  function tracks() {
-    const [c, g] = paper('#8f979c');
-    for (let i = 0; i < 9000; i++) { // karın pürüzü
-      g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.18)' : 'rgba(40,50,60,.14)';
-      g.fillRect(rand(0, 500), rand(150, 640), rand(1, 4), rand(1, 3));
-    }
-    const sky = g.createLinearGradient(0, 0, 0, 220);
-    sky.addColorStop(0, '#10161c');
-    sky.addColorStop(1, '#4a535a');
-    g.fillStyle = sky;
-    g.fillRect(0, 0, 500, 190);
-    for (const [shade, base, tall] of [['#222b2e', 188, 120], ['#0b0f0f', 215, 150]]) { // iki sıra çam
-      g.fillStyle = shade;
-      for (let x = -30; x < 520; x += rand(16, 32)) {
-        const height = rand(tall * 0.55, tall);
-        for (let k = 0; k < 4; k++) {
-          const y = base - height + k * height * 0.22;
-          g.beginPath();
-          g.moveTo(x, y);
-          g.lineTo(x - 8 - k * 5, y + height * 0.34);
-          g.lineTo(x + 8 + k * 5, y + height * 0.34);
-          g.fill();
-        }
-      }
-    }
-    for (let i = 0; i < 15; i++) { // uzaktan yakına büyüyen bot izleri
-      const t = i / 14;
-      const size = 0.45 + t * 0.75;
+  const CLUES = {
+    map() {
+      const [c, g] = paper('#c2b693');
+      g.font = 'bold 30px "Courier New", monospace';
+      g.fillText('OLAY YERİ KROKİSİ', 250, 60);
+      g.font = '22px "Courier New", monospace';
+      g.fillText('Lake Herman Road · 20.12.1968', 250, 94);
+      g.lineCap = g.lineJoin = 'round';
+      stroke(g, 3, [[30, 470], [150, 420], [260, 380], [360, 290], [480, 250]]);
+      stroke(g, 3, [[40, 520], [170, 470], [290, 425], [390, 335], [485, 305]]);
+      g.setLineDash([8, 12]);
+      stroke(g, 2, [[35, 495], [160, 445], [275, 402], [375, 312], [482, 278]]);
+      g.setLineDash([]);
+      stroke(g, 2, [[190, 470], [200, 545], [330, 530], [305, 420]]); // çakıllı cep
       g.save();
-      g.translate(110 + t * 150 + (i % 2 ? 15 : -15) * size, 222 + t * t * 120 + t * 175);
-      g.rotate(-0.4 + rand(-0.1, 0.1));
-      g.scale(size, size);
-      for (const [dy, rx, ry, color] of [[-6, 10, 15, '#2c343c'], [17, 8, 8, '#2c343c'], [-9, 7, 11, '#3f4a53']]) {
-        g.fillStyle = color;
-        g.beginPath();
-        g.ellipse(0, dy, rx, ry, 0, 0, Math.PI * 2);
-        g.fill();
-      }
+      g.translate(255, 490);
+      g.rotate(-0.3);
+      g.strokeRect(-34, -17, 68, 34);
       g.restore();
-    }
-    g.fillStyle = '#231b15'; // ahşap duvar ve kilidi kırık kapı
-    g.fillRect(190, 505, 270, 135);
-    g.strokeStyle = '#100c09';
-    for (let x = 200; x < 460; x += 22) stroke(g, 3, [[x, 505], [x + rand(-3, 3), 640]]);
-    g.fillStyle = '#050403';
-    g.fillRect(235, 522, 76, 118);
-    g.strokeStyle = '#9c9488';
-    stroke(g, 4, [[318, 575], [330, 584], [322, 600]]);
-    const shade = g.createRadialGradient(250, 330, 120, 250, 330, 440);
-    shade.addColorStop(0, 'rgba(0,0,0,0)');
-    shade.addColorStop(1, 'rgba(0,0,0,.65)');
-    g.fillStyle = shade;
-    g.fillRect(0, 0, 500, 640);
-    mark(g);
-    return c;
-  }
+      g.strokeStyle = '#8a1010';
+      stroke(g, 6, [[225, 462], [285, 518]]);
+      stroke(g, 6, [[285, 462], [225, 518]]);
+      g.fillStyle = '#171310';
+      g.fillText('çakıllı cep', 262, 580);
+      g.fillText('Benicia →', 400, 220);
+      mark(g);
+      return c;
+    },
 
-  function school() {
-    const [c, g] = paper('#c4bca4');
-    g.font = 'bold 36px "Times New Roman", serif';
-    g.fillText('SINIF YOKLAMASI', 250, 74);
-    g.font = '24px "Times New Roman", serif';
-    g.fillText('Nisan 1922', 250, 112);
-    g.strokeStyle = 'rgba(60,50,35,.55)';
-    for (let y = 160; y <= 560; y += 50) stroke(g, 1, [[30, y], [470, y]]);
-    stroke(g, 1, [[300, 130], [300, 560]]);
-    stroke(g, 1, [[385, 130], [385, 560]]);
-    g.strokeStyle = '#3a3128';
-    for (let y = 148; y < 550; y += 50) {
-      if (y === 348) continue;
-      stroke(g, 2, Array.from({ length: 18 }, (_, i) => [48 + i * rand(8, 11), y + rand(-7, 5)]));
-      for (const x of [336, 421]) stroke(g, 3, [[x - 8, y - 2], [x - 2, y + 6], [x + 12, y - 12]]);
-    }
-    g.textAlign = 'left';
-    g.fillStyle = '#171310';
-    g.font = '27px "Courier New", monospace';
-    g.fillText('Cäzilia G.', 48, 350);
-    g.textAlign = 'center';
-    g.fillStyle = '#8c0b0b';
-    g.font = 'bold 24px "Courier New", monospace';
-    for (const x of [343, 428]) g.fillText('yok', x, 349);
-    mark(g);
-    return c;
-  }
+    cipher() {
+      const [c, g] = paper('#d3cab0');
+      for (let row = 0; row < 17; row++) {
+        for (let col = 0; col < 17; col++) glyph(g, 50 + col * 25, 62 + row * 29, 22);
+      }
+      g.strokeStyle = '#171310';
+      symbol(g, 250, 590, 17, 3);
+      mark(g);
+      return c;
+    },
 
-  const clue = kind => ({ newspaper, tracks, school })[kind]();
+    door() {
+      const [c, g] = paper('#7d848c');
+      g.strokeStyle = 'rgba(20,24,30,.8)';
+      g.lineWidth = 6;
+      g.strokeRect(30, 40, 440, 560);
+      g.fillStyle = '#2b333d';
+      g.fillRect(55, 65, 390, 150);
+      g.fillStyle = '#b9bec4';
+      g.fillRect(360, 250, 66, 18);
+      g.strokeStyle = g.fillStyle = '#0b0b0d';
+      g.lineCap = 'round';
+      symbol(g, 150, 320, 34, 6);
+      g.textAlign = 'left';
+      g.font = '34px "Segoe Print", "Comic Sans MS", cursive';
+      g.fillText('Vallejo', 80, 420);
+      g.fillText('12-20-68', 96, 465);
+      g.fillText('7-4-69', 96, 510);
+      g.fillText('Sept 27-69', 96, 555);
+      mark(g);
+      return c;
+    },
 
-  return { guest, stranger, eye, clue };
+    wanted() {
+      const [c, g] = paper('#c9bf9f');
+      g.font = 'bold 74px Impact, "Arial Black", sans-serif';
+      g.fillText('ARANIYOR', 250, 88);
+      g.lineWidth = 3;
+      g.strokeRect(110, 110, 280, 350);
+      g.lineCap = g.lineJoin = 'round';
+      g.strokeStyle = '#241f19';
+      // karakalem robot resim: kısa saç, kalın çerçeveli gözlük, geniş yüz
+      g.beginPath();
+      g.moveTo(180, 220);
+      g.bezierCurveTo(178, 300, 192, 372, 250, 384);
+      g.bezierCurveTo(308, 372, 322, 300, 320, 220);
+      g.bezierCurveTo(316, 145, 184, 145, 180, 220);
+      g.lineWidth = 3;
+      g.stroke();
+      for (let i = 0; i < 320; i++) {
+        const a = rand(Math.PI * 1.02, Math.PI * 1.98);
+        const x = 250 + Math.cos(a) * rand(58, 71), y = 215 + Math.sin(a) * rand(45, 62);
+        stroke(g, 1, [[x, y], [x + rand(-3, 3), y - rand(3, 9)]]);
+      }
+      for (const x of [218, 282]) {
+        g.lineWidth = 5;
+        g.strokeRect(x - 25, 244, 50, 30);
+        g.beginPath();
+        g.ellipse(x, 259, 8, 4, 0, 0, Math.PI * 2);
+        g.fill();
+        stroke(g, 4, [[x - 20, 236], [x + 20, 233]]);
+      }
+      stroke(g, 4, [[243, 254], [257, 254]]);
+      stroke(g, 2, [[250, 264], [244, 311], [258, 314]]);
+      stroke(g, 3, [[222, 345], [250, 340], [279, 345]]);
+      stroke(g, 2, [[232, 355], [268, 355]]);
+      stroke(g, 3, [[180, 250], [166, 255], [170, 292], [186, 295]]);
+      stroke(g, 3, [[320, 250], [334, 255], [330, 292], [314, 295]]);
+      stroke(g, 3, [[216, 372], [212, 410], [132, 458]]);
+      stroke(g, 3, [[284, 372], [288, 410], [368, 458]]);
+      g.font = 'bold 30px "Courier New", monospace';
+      g.fillText('KİMLİĞİ BELİRSİZ', 250, 512);
+      g.font = '22px "Courier New", monospace';
+      g.fillText('kısa saç · gözlük · iri yapı', 250, 550);
+      g.fillText('San Francisco · Ekim 1969', 250, 580);
+      mark(g);
+      return c;
+    },
+  };
+
+  return { glyph, symbol, clue: name => CLUES[name]() };
 })();

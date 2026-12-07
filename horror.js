@@ -1,4 +1,4 @@
-// Sahne ve hikâye motoru: aşağı akan yazılar, karanlıktan bakan yüzler,
+// Sahne ve hikâye motoru: mekânlar, aşağı akan şifreler, kukuletalı figür,
 // el feneri, ipuçları ve korkutmalar. Hikâyenin kendisi story.js'de.
 (() => {
   const screen = document.getElementById('void');
@@ -113,106 +113,25 @@ void main() {
     mouse.movedAt = clock;
   });
 
-  /* ---------- duvar ---------- */
+  /* ---------- figür ---------- */
 
-  // Sürekli aşağı kayan lekeli, çizik bir duvar
-  const [wall, wallCtx] = layer(512, 512);
-  (() => {
-    wallCtx.fillStyle = '#0b0908';
-    wallCtx.fillRect(0, 0, 512, 512);
-    const wrap = draw => {
-      for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) {
-        wallCtx.save();
-        wallCtx.translate(dx, dy);
-        draw();
-        wallCtx.restore();
-      }
-    };
-    for (let i = 0; i < 170; i++) {
-      const x = rand(0, 512), y = rand(0, 512), r = rand(12, 90);
-      const shade = pick(['rgba(0,0,0,.3)', 'rgba(70,60,48,.11)', 'rgba(48,20,14,.12)']);
-      wrap(() => {
-        const g = wallCtx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, shade);
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        wallCtx.fillStyle = g;
-        wallCtx.fillRect(x - r, y - r, r * 2, r * 2);
-      });
-    }
-    for (let i = 0; i < 90; i++) {
-      const x = rand(0, 512), y = rand(0, 512), dx = rand(-9, 9), len = rand(8, 90);
-      const stroke = Math.random() < 0.5 ? 'rgba(150,135,115,.13)' : 'rgba(0,0,0,.5)';
-      wrap(() => {
-        wallCtx.strokeStyle = stroke;
-        wallCtx.lineWidth = 0.8;
-        wallCtx.beginPath();
-        wallCtx.moveTo(x, y);
-        wallCtx.lineTo(x + dx, y + len);
-        wallCtx.stroke();
-      });
-    }
-  })();
-  const wallPattern = ctx.createPattern(wall, 'repeat');
-  let fall = 0;
+  const art = {};
+  for (const name of Object.keys(ART)) {
+    art[name] = new Image();
+    art[name].src = ART[name];
+  }
 
-  /* ---------- okunmaz yazılar ---------- */
+  /* ---------- aşağı akan şifreler ---------- */
 
-  const LETTERS = 'ABCDEFGHJKMNPRSTVWXZabdefghkmnqrstyz0147?!&§¶ØÞßÆ';
   const INKS = ['#d6d0c4', '#b0aa9e', '#8a847c', '#a30c0c', '#c81616'];
 
-  function corrupt(length, source) {
-    let output = '';
-    for (let i = 0; i < length; i++) {
-      if (!source && Math.random() < 0.12) { output += ' '; continue; }
-      output += source ? source[i] : pick(LETTERS);
-      const marks = Math.floor(source ? rand(0, 2.4) : rand(2, 9));
-      for (let m = 0; m < marks; m++) output += String.fromCharCode(Math.floor(rand(0x300, 0x36f)));
-    }
-    return output;
-  }
-
-  function typedText(size, ink) {
-    const text = corrupt(Math.floor(rand(5, 18)));
-    const [c, g] = layer(size * text.length * 0.2 + size * 6, size * 4);
-    g.font = `${size}px "Times New Roman", serif`;
-    g.textBaseline = 'middle';
-    g.textAlign = 'center';
-    g.fillStyle = g.shadowColor = ink;
-    g.shadowBlur = 5;
-    g.fillText(text, c.width / 2, c.height / 2);
-    g.globalAlpha = 0.3;
-    g.fillText(text, c.width / 2 + rand(-7, 7), c.height / 2 + rand(-7, 7));
-    return c;
-  }
-
-  // Hiçbir alfabeye ait olmayan, tırnakla kazınmış gibi işaretler
-  function scratchedText(size, ink) {
-    const count = Math.floor(rand(4, 14));
-    const [c, g] = layer(count * size * 0.7 + size, size * 2.6);
-    g.strokeStyle = ink;
-    g.lineCap = 'round';
-    let x = size * 0.5;
-    for (let i = 0; i < count; i++) {
-      if (Math.random() < 0.15) { x += size * 0.5; continue; }
-      const mid = c.height / 2 + rand(-4, 4);
-      for (let s = Math.floor(rand(2, 5)); s > 0; s--) {
-        g.lineWidth = rand(0.5, size / 12);
-        g.beginPath();
-        g.moveTo(x + rand(0, size * 0.6), mid + rand(-size, size) * 0.55);
-        g.quadraticCurveTo(
-          x + rand(-size * 0.3, size * 0.9), mid + rand(-size, size) * 0.7,
-          x + rand(0, size * 0.6), mid + rand(-size, size) * 0.55);
-        g.stroke();
-      }
-      if (Math.random() < 0.08) {
-        g.lineWidth = 1.1;
-        g.beginPath();
-        g.moveTo(x + size * 0.3, mid);
-        g.lineTo(x + size * 0.3 + rand(-2, 2), c.height - rand(0, size * 0.4));
-        g.stroke();
-      }
-      x += size * 0.7;
-    }
+  function cipherStrip(size, ink) {
+    const count = Math.floor(rand(4, 13));
+    const [c, g] = layer((count + 1) * size * 0.9, size * 1.8);
+    g.fillStyle = g.strokeStyle = ink;
+    g.shadowColor = '#000';
+    g.shadowBlur = 4;
+    for (let i = 0; i < count; i++) Props.glyph(g, size * (0.9 + i * 0.9), size * 0.9, size);
     return c;
   }
 
@@ -220,9 +139,8 @@ void main() {
 
   function spawnWord(anywhere) {
     const depth = Math.random();
-    const size = Math.round((11 + depth * depth * 36) * unit);
-    const ink = pick(INKS);
-    const img = Math.random() < 0.35 ? typedText(size, ink) : scratchedText(size, ink);
+    const size = Math.round((11 + depth * depth * 24) * unit);
+    const img = cipherStrip(size, pick(INKS));
     const from = pick(['top', 'top', 'left', 'right']);
     const w = {
       img,
@@ -230,13 +148,12 @@ void main() {
       y: -img.height,
       vx: rand(-8, 8),
       vy: 18 + depth * 70,
-      alpha: 0.4 + depth * 0.55,
-      tilt: rand(-0.22, 0.22),
-      shake: Math.random() < 0.2 ? rand(1, 3) : 0.3,
+      alpha: 0.18 + depth * 0.5,
+      tilt: rand(-0.2, 0.2),
     };
     if (from !== 'top') {
       w.x = from === 'left' ? -img.width : W;
-      w.y = rand(-img.height, H * 0.7);
+      w.y = rand(-img.height, H * 0.6);
       w.vx = (from === 'left' ? 1 : -1) * rand(25, 90);
     }
     if (anywhere) {
@@ -246,60 +163,22 @@ void main() {
     words.push(w);
   }
 
-  /* ---------- yüzler ---------- */
+  // Karanlıkta parlayan güneş gözlüğü camları
+  const glints = [];
 
-  const faces = [];   // karanlıktan bakanlar
-  const screamers = []; // üstüne atlayanlar
-
-  function load(list, name) {
-    const image = new Image();
-    image.onload = () => list.push(image);
-    image.src = FACE_IMAGES[name];
-  }
-  for (const name of ['stare', 'grin', 'white', 'eyeless', 'gape']) load(faces, name);
-  for (const name of ['scream1', 'scream2']) load(screamers, name);
-
-  const apparitions = [];
-
-  function spawnApparition() {
-    if (!faces.length) return;
-    const huge = Math.random() < 0.15; // bütün ekran kadar, zor seçilen
-    const h = huge ? H * rand(1.15, 1.5) : H * rand(0.26, 0.55);
-    let x, y;
-    for (let i = 0; i < 12; i++) { // fenerin dışında bir yer seç
-      x = huge ? W / 2 + rand(-W, W) * 0.12 : rand(W * 0.1, W * 0.9);
-      y = huge ? H / 2 : rand(H * 0.18, H * 0.72);
-      if (Math.hypot(x - torch.x, y - torch.y) > h * 0.7) break;
-    }
-    apparitions.push({
-      img: pick(faces),
-      x, y, h,
-      huge,
-      age: 0,
-      life: rand(7, 13),
-      peak: huge ? rand(0.16, 0.28) : rand(0.55, 0.95),
-      tilt: rand(-0.2, 0.2),
-      twitch: rand(2, 6),
-      fled: 0,
-    });
-  }
-
-  // Karanlıkta yanıp sönen göz çiftleri
-  const watchers = [];
-
-  function spawnWatcher() {
-    const edge = Math.random() < 0.5 ? rand(0.03, 0.22) : rand(0.78, 0.97);
-    watchers.push({ x: W * edge, y: H * rand(0.1, 0.85), size: rand(1.6, 3.6) * unit, age: 0, life: rand(4, 10) });
+  function spawnGlint() {
+    const edge = Math.random() < 0.5 ? rand(0.04, 0.2) : rand(0.8, 0.96);
+    glints.push({ x: W * edge, y: H * rand(0.12, 0.7), size: rand(7, 15) * unit, age: 0, life: rand(2.5, 6) });
   }
 
   /* ---------- arada beliren okunabilir şeyler ---------- */
 
-  const MESSAGES = ['ARKANA BAKMA', 'SENİ GÖRÜYORUM', 'YALNIZ DEĞİLSİN', 'UYUMA', 'NEDEN HÂLÂ BURADASIN', 'ARKANDA'];
+  const MESSAGES = ['BU ZODIAC KONUŞUYOR', 'ARKANA BAKMA', 'SENİ GÖRÜYORUM', 'BENİ HİÇ BULAMADILAR', 'NEDEN HÂLÂ BURADASIN'];
   let message = null;
 
   function showMessage(life) {
-    const text = pick(shout ? [...MESSAGES, `${shout}, ARKANA BAKMA`, `SENİ GÖRÜYORUM ${shout}`, shout] : MESSAGES);
-    message = { text: corrupt(text.length, text), x: W * rand(0.35, 0.65), y: H * rand(0.18, 0.55), age: 0, life };
+    const text = pick(shout ? [...MESSAGES, `${shout}, ARKANA BAKMA`, `SIRADAKİ: ${shout}`] : MESSAGES);
+    message = { text, x: W * rand(0.35, 0.65), y: H * rand(0.18, 0.5), age: 0, life };
   }
 
   function drawMessage(dt) {
@@ -307,37 +186,95 @@ void main() {
     message.age += dt;
     if (message.age > message.life) { message = null; return; }
     ctx.save();
-    ctx.globalAlpha = clamp(Math.min(message.age / 0.5, (message.life - message.age) / 0.3)) * 0.85;
-    ctx.font = `${Math.round(Math.min(40 * unit, W / 18))}px "Times New Roman", serif`;
+    ctx.globalAlpha = clamp(Math.min(message.age / 0.5, (message.life - message.age) / 0.3)) * 0.9;
+    ctx.font = `${Math.round(Math.min(40 * unit, W / 18))}px "Courier New", monospace`;
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#b31212';
-    ctx.fillText(message.text, message.x + rand(-1.5, 1.5), message.y + rand(-1.5, 1.5));
+    ctx.fillStyle = '#c11313';
+    ctx.shadowColor = '#000';
+    ctx.shadowBlur = 8;
+    ctx.fillText(message.text, message.x + rand(-1.5, 1.5), message.y + rand(-1.5, 1.5), W * 0.92);
     ctx.restore();
   }
 
-  /* ---------- hikâyenin sahneleri ---------- */
+  /* ---------- mekân, figür, ipuçları ---------- */
 
-  const cameos = [];   // yabancı, Misafir, göz
+  let place = 'dark', nextPlace = 'dark', placeFade = 1;
+  let carOn = false;
+  const setting = { car: 0 };
+  const cameos = [];   // figür ve işaret
   let clue = null;     // fenerle aranan şey
   let holding = null;  // "kıpırdama" anı
 
-  function show(type, options = {}) {
-    apparitions.length = 0; // yüzler sahnedekinin üstüne binmesin
-    cameos.push({ type, x: 0.5, y: 0.5, size: 0.4, time: 5, peak: 1, age: 0, ...options });
+  // Mekân değişirken ekran bir an kararır.
+  function goTo(name) {
+    if (name === nextPlace) return;
+    nextPlace = name;
+    cameos.length = 0;
+    Sound.setPlace(name);
   }
 
-  function drawFigure(img, x, height, alpha) {
-    const w = height * 420 / 900;
-    const cy = H - height * 0.58;
-    // arkasında soluk bir ışık, yoksa karanlıkta seçilmez
-    const glow = ctx.createRadialGradient(x, cy, 0, x, cy, height * 0.68);
-    glow.addColorStop(0, `rgba(118,108,92,${0.55 * alpha})`);
-    glow.addColorStop(1, 'rgba(118,108,92,0)');
+  function drawPlace(dt) {
+    if (place !== nextPlace) {
+      placeFade = Math.max(0, placeFade - dt * 2.4);
+      if (!placeFade) {
+        place = nextPlace;
+        carOn = false;
+        setting.car = 0;
+      }
+    } else {
+      placeFade = Math.min(1, placeFade + dt * 1.1);
+    }
+    setting.car = clamp(setting.car + (carOn ? dt / 3.6 : -dt / 3));
+    Scenes.draw(ctx, place, W, H, clock, setting);
+    if (placeFade < 1) {
+      ctx.fillStyle = `rgba(0,0,0,${1 - placeFade})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function show(type, options = {}) {
+    if (type === 'zodiac') { // aynı anda tek figür
+      for (let i = cameos.length - 1; i >= 0; i--) if (cameos[i].type === 'zodiac') cameos.splice(i, 1);
+    }
+    cameos.push({ type, x: 0.5, y: Scenes.ground(nextPlace), size: 0.5, time: 5, peak: 1, age: 0, ...options });
+  }
+
+  // (x, y) figürün bastığı nokta, height boyu
+  function drawFigure(x, y, height, alpha) {
+    const w = height / 2;
+    const cy = y - height * 0.6;
+    const glow = ctx.createRadialGradient(x, cy, 0, x, cy, height * 0.62);
+    glow.addColorStop(0, `rgba(150,165,190,${0.3 * alpha})`);
+    glow.addColorStop(1, 'rgba(150,165,190,0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(x - height, cy - height, height * 2, height * 2);
+    const shade = ctx.createRadialGradient(x, y, 0, x, y, w * 0.6);
+    shade.addColorStop(0, `rgba(0,0,0,${0.7 * alpha})`);
+    shade.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(x - w, y - w * 0.15, w * 2, w * 0.3);
     ctx.globalAlpha = alpha;
-    ctx.drawImage(img, x - w / 2, H - height * 0.98, w, height);
+    ctx.drawImage(art.full, x - w / 2, y - height * 0.97, w, height);
     ctx.globalAlpha = 1;
+  }
+
+  // Elindeki fenerin gözünü alan ışığı
+  function drawBeam(x, y, strength) {
+    const reach = Math.max(W, H);
+    const cone = ctx.createRadialGradient(x, y, 0, x, y, reach * 0.75);
+    cone.addColorStop(0, `rgba(255,244,205,${0.55 * strength})`);
+    cone.addColorStop(1, 'rgba(255,244,205,0)');
+    const aim = Math.atan2(torch.y - y, torch.x - x);
+    ctx.fillStyle = cone;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.arc(x, y, reach, aim - 0.19, aim + 0.19);
+    ctx.fill();
+    const lamp = ctx.createRadialGradient(x, y, 0, x, y, H * 0.07);
+    lamp.addColorStop(0, `rgba(255,255,240,${strength})`);
+    lamp.addColorStop(1, 'rgba(255,240,190,0)');
+    ctx.fillStyle = lamp;
+    ctx.fillRect(x - H * 0.07, y - H * 0.07, H * 0.14, H * 0.14);
   }
 
   function drawCameos(dt) {
@@ -347,12 +284,17 @@ void main() {
       if (c.age >= c.time) { cameos.splice(i, 1); continue; }
       const alpha = clamp(Math.min(c.age / 1.1, (c.time - c.age) / 0.2)) * c.peak;
       const size = c.size * H;
-      if (c.type === 'guest' || c.type === 'stranger') {
-        drawFigure(Props[c.type], c.x * W + rand(-0.8, 0.8), size, alpha);
-      } else if (c.type === 'eye') {
-        const blink = c.age % 4.3 > 4.1 ? 0.1 : 1;
-        const open = c.close ? clamp(1.4 - c.age / c.time * 1.6) : Math.min(blink, clamp(c.age / 1.6));
-        Props.eye(ctx, c.x * W, c.y * H, Math.min(size, W * 0.45), torch, open, alpha, clock);
+      if (c.type === 'zodiac') {
+        const x = c.x * W + Math.sin(c.age * 1.1) * 1.5;
+        drawFigure(x, c.y * H, size, alpha);
+        if (c.torch) drawBeam(x + size * 0.17, c.y * H - size * 0.41, alpha);
+      } else {
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.8;
+        ctx.strokeStyle = ctx.shadowColor = '#b30f0f';
+        ctx.shadowBlur = 24;
+        Props.symbol(ctx, c.x * W + rand(-1, 1), c.y * H + rand(-1, 1), size * 0.32, size * 0.04);
+        ctx.restore();
       }
     }
   }
@@ -371,7 +313,7 @@ void main() {
       alpha = 1;
     } else {
       const near = clamp(1.5 - Math.hypot(torch.x - x, torch.y - y) / (H * 0.3));
-      alpha = clamp(clue.age) * (0.13 + near * 0.87);
+      alpha = clamp(clue.age) * (0.1 + near * 0.9);
     }
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -384,9 +326,11 @@ void main() {
   function drawHolding(dt) {
     if (!holding) return;
     holding.age += dt;
-    // elinde fenerle biri yavaşça önünden geçiyor
+    // fenerini tutarak yavaşça önünden geçiyor
     const p = clamp(holding.age / holding.length);
-    drawFigure(Props.stranger, W * (-0.1 + p * 1.2), H * (0.9 + Math.sin(p * Math.PI) * 0.1), 0.95);
+    const x = W * (-0.1 + p * 1.2), height = H * (0.86 + Math.sin(p * Math.PI) * 0.12);
+    drawFigure(x, H * 0.99, height, 0.97);
+    drawBeam(x + height * 0.17, H * 0.99 - height * 0.41, 0.8);
   }
 
   /* ---------- hikâye motoru ---------- */
@@ -453,7 +397,7 @@ void main() {
   }
 
   async function still(seconds) {
-    apparitions.length = 0;
+    cameos.length = 0;
     message = null;
     Sound.hush();
     write('KIPIRDAMA.', 'warn');
@@ -500,26 +444,30 @@ void main() {
     Sound.setTension(level);
   }
 
-  const story = { say, wait, find, still, show, scare, dread, sound: name => Sound.cue(name), get name() { return player; } };
+  const story = {
+    say, wait, find, still, show, scare, dread,
+    place: goTo,
+    car: on => { carOn = on; },
+    sound: name => Sound.cue(name),
+    get name() { return player; },
+  };
 
-  async function showCard(big, small, seconds) {
+  function fillCard(big, small, note) {
     card.querySelector('h1').textContent = big;
     card.querySelector('h2').textContent = small;
-    card.querySelector('p').textContent = '';
+    card.querySelector('p').textContent = note;
     card.querySelector('button').hidden = true;
     card.hidden = false;
-    await wait(seconds);
-    card.hidden = true;
   }
 
   function save(index) {
-    try { localStorage.setItem('hinter-bolum', index); } catch {}
+    try { localStorage.setItem('zodiac-bolum', index); } catch {}
   }
 
   function saved() {
     const asked = Number(new URLSearchParams(location.search).get('bolum')); // ?bolum=2
     if (asked >= 1 && asked <= EPISODES.length) return asked - 1;
-    try { return Number(localStorage.getItem('hinter-bolum')) || 0; } catch { return 0; }
+    try { return Number(localStorage.getItem('zodiac-bolum')) || 0; } catch { return 0; }
   }
 
   async function playEpisode(index) {
@@ -527,22 +475,23 @@ void main() {
     if (again) index = 0;
     const episode = EPISODES[index];
     save(index);
-    apparitions.length = watchers.length = cameos.length = 0;
+    cameos.length = glints.length = 0;
+    goTo('dark');
     dread(0.1);
-    nextFace = 6;
-    nextWatcher = 9;
-    nextCameo = rand(18, 28);
+    nextGlint = 8;
+    nextCameo = rand(20, 32);
     nextMessage = rand(25, 40);
-    await showCard(`BÖLÜM ${index + 1}`, episode.name, 3.5);
+    fillCard(`BÖLÜM ${index + 1}`, episode.name, episode.where);
+    await wait(4);
+    card.hidden = true;
     if (again) await say(`Yine mi geldin, ${player}?`);
     await episode.play(story);
 
     save(index + 1);
     dread(0.1);
+    goTo('dark');
     const last = index + 1 >= EPISODES.length;
-    card.querySelector('h1').textContent = last ? 'DEVAM EDECEK' : `BÖLÜM ${index + 1} SONU`;
-    card.querySelector('h2').textContent = last ? NEXT_TITLE : `sırada: ${EPISODES[index + 1].name}`;
-    card.querySelector('p').textContent = last ? TRUE_NOTE : '';
+    fillCard(last ? 'SON' : `BÖLÜM ${index + 1} SONU`, last ? NEXT_TITLE : `sırada: ${EPISODES[index + 1].name}`, last ? TRUE_NOTE : '');
     const button = card.querySelector('button');
     button.textContent = last ? 'baştan' : 'devam';
     button.hidden = false;
@@ -550,7 +499,6 @@ void main() {
       card.hidden = true;
       playEpisode(last ? 0 : index + 1);
     };
-    card.hidden = false;
   }
 
   /* ---------- yönetmen: arka plandaki korkular ---------- */
@@ -558,7 +506,7 @@ void main() {
   let entered = false;
   let phase = 'run';     // run → hush → scare → black → run
   let phaseTime = 0;
-  let nextFace = 0, nextWatcher = 0, nextCameo = 0, nextMessage = 0;
+  let nextGlint = 0, nextCameo = 0, nextMessage = 0;
   let breathed = false, scareCount = 0, screamFace = null;
   let flicker = 0, spike = 0;
 
@@ -566,7 +514,7 @@ void main() {
 
   gate.addEventListener('submit', event => {
     event.preventDefault();
-    const typed = nameInput.value.trim().replace(/s+/g, ' ');
+    const typed = nameInput.value.trim().replace(/\s+/g, ' ');
     if (!typed) { nameInput.value = ''; nameInput.focus(); return; }
     player = typed.charAt(0).toLocaleUpperCase('tr-TR') + typed.slice(1);
     shout = player.toLocaleUpperCase('tr-TR');
@@ -598,34 +546,26 @@ void main() {
     phaseTime += dt;
     if (phase === 'run') {
       if (!card.hidden || clue || holding) return; // hikâye anında dikkat dağıtma
-      if ((nextFace -= dt) <= 0) {
-        if (dreadLevel > 0.25 && !cameos.length && apparitions.length < (dreadLevel > 0.65 ? 3 : 1)) spawnApparition();
-        nextFace = rand(4, 8) - dreadLevel * 2;
+      if ((nextGlint -= dt) <= 0) {
+        if (dreadLevel > 0.25 && place === 'dark') spawnGlint();
+        nextGlint = rand(3, 7);
       }
-      if ((nextWatcher -= dt) <= 0) { spawnWatcher(); nextWatcher = rand(4, 9); }
-      if ((nextCameo -= dt) <= 0) { // bazen bir anlığına bir şeyler görünür
-        if (!cameos.length) {
-          const type = pick(['stranger', 'stranger', 'guest', 'eye']);
-          show(type, {
-            x: pick([rand(0.12, 0.3), rand(0.7, 0.88)]),
-            y: rand(0.25, 0.55),
-            size: type === 'eye' ? rand(0.18, 0.32) : rand(0.3, 0.6),
-            time: rand(1.6, 3.5),
-            peak: 0.75,
-          });
+      if ((nextCameo -= dt) <= 0) { // bazen uzakta bir an görünür
+        if (!cameos.length && dreadLevel > 0.25) {
+          if (Math.random() < 0.7) show('zodiac', { x: pick([rand(0.06, 0.2), rand(0.8, 0.94)]), size: rand(0.22, 0.4), time: rand(1.6, 3), peak: 0.85 });
+          else show('symbol', { x: rand(0.2, 0.8), y: rand(0.2, 0.5), size: rand(0.18, 0.3), time: rand(1.4, 2.4) });
         }
-        nextCameo = rand(14, 28);
+        nextCameo = rand(16, 30);
       }
       if ((nextMessage -= dt) <= 0) {
         if (!caption.textContent) showMessage(rand(1.2, 2.2));
         nextMessage = rand(30, 55);
       }
-      if (Math.random() < dt * 0.08) flicker = rand(0.2, 0.5); // ışık gidip geliyor
+      if (Math.random() < dt * 0.06) flicker = rand(0.2, 0.5); // ışık gidip geliyor
     } else if (phase === 'hush') {
       if (!breathed && phaseTime > 1.1) { breathed = true; Sound.closeBreath(); }
       if (phaseTime > 3.4) {
-        if (!screamers.length) { Sound.restore(); setPhase('run'); return; }
-        screamFace = screamers[scareCount % screamers.length];
+        screamFace = scareCount % 2 ? art.tilted : art.close;
         scareCount++;
         setPhase('scare');
         Sound.scream();
@@ -633,13 +573,11 @@ void main() {
     } else if (phase === 'scare') {
       if (phaseTime > 1.35) {
         setPhase('black');
-        apparitions.length = 0;
-        watchers.length = 0;
+        glints.length = 0;
       }
     } else if (phaseTime > 3) { // black
       Sound.restore();
       setPhase('run');
-      nextFace = 4;
     } else if (!message && phaseTime > 1.3 && phaseTime < 1.4) {
       showMessage(1.4);
       message.x = W / 2;
@@ -653,68 +591,28 @@ void main() {
     const frozen = phase === 'hush' || holding !== null; // sessizlikte her şey donar
     const step = frozen ? 0 : dt;
 
-    fall = (fall + step * 34) % 512;
     ctx.globalAlpha = 1;
-    ctx.save();
-    ctx.translate(0, fall - 512);
-    ctx.fillStyle = wallPattern;
-    ctx.fillRect(0, 0, W, H + 512);
-    ctx.restore();
-
+    drawPlace(step);
     drawCameos(step);
 
-    for (let i = apparitions.length - 1; i >= 0; i--) {
-      const a = apparitions[i];
-      a.age += step;
-      a.y += step * 5;
-      a.twitch -= step;
-      if (a.twitch <= 0) { // kafasını bir anda yana yatırır
-        a.tilt = rand(-0.45, 0.45);
-        a.twitch = rand(2.5, 7);
-      }
-      let alpha = clamp(Math.min(a.age / 3.5, (a.life - a.age) / 1.5)) * a.peak;
-      const caught = !a.huge && alpha > 0.25 && clock - mouse.movedAt < 1 &&
-        Math.hypot(torch.x - a.x, torch.y - a.y) < a.h * 0.22;
-      if (caught && !a.fled) {
-        a.fled = 0.001;
-        spike = 0.8;
-        Sound.sting();
-      }
-      let grow = 1;
-      if (a.fled) { // fenere yakalanınca üstüne sıçrayıp yok olur
-        a.fled += dt;
-        grow = 1 + a.fled * 1.6;
-        alpha = clamp(1 - a.fled / 0.28);
-        if (a.fled > 0.28) { apparitions.splice(i, 1); continue; }
-      } else if (a.age > a.life) { apparitions.splice(i, 1); continue; }
-      const h = a.h * grow;
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.translate(a.x + rand(-0.6, 0.6), a.y + Math.sin(a.age * 1.4) * 3);
-      ctx.rotate(a.tilt);
-      ctx.drawImage(a.img, -h * 0.4, -h / 2, h * 0.8, h);
-      ctx.restore();
-    }
-
-    for (let i = watchers.length - 1; i >= 0; i--) {
-      const e = watchers[i];
+    for (let i = glints.length - 1; i >= 0; i--) {
+      const e = glints[i];
       e.age += step;
-      if (e.age > e.life) { watchers.splice(i, 1); continue; }
-      if (e.age % 2.7 > 2.55) continue; // göz kırpma
+      if (e.age > e.life) { glints.splice(i, 1); continue; }
       ctx.save();
-      ctx.globalAlpha = clamp(Math.min(e.age, e.life - e.age)) * 0.9;
-      ctx.fillStyle = ctx.shadowColor = '#e8e0cc';
-      ctx.shadowBlur = e.size * 5;
+      ctx.globalAlpha = clamp(Math.min(e.age, e.life - e.age)) * 0.75;
+      ctx.fillStyle = ctx.shadowColor = '#c9d6ea';
+      ctx.shadowBlur = e.size;
       for (const side of [-1, 1]) {
-        ctx.beginPath();
-        ctx.arc(e.x + side * e.size * 4.5, e.y, e.size, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillRect(e.x + side * e.size * 0.8 - e.size * 0.55, e.y, e.size * 1.1, 1.5);
+        ctx.fillRect(e.x + side * e.size * 0.8 - e.size * 0.1, e.y + e.size * 0.2, e.size * 0.18, e.size * 0.18);
       }
       ctx.restore();
     }
 
-    const base = Math.max(16, Math.min(44, W * H / 38000));
-    const wanted = Math.round(base * (entered ? 0.35 + 0.65 * dreadLevel : 0.9));
+    const base = Math.max(12, Math.min(34, W * H / 48000));
+    const quietScene = place === 'dark' ? 1 : 0.55; // mekân görünsün diye daha seyrek
+    const wanted = Math.round(base * quietScene * (entered ? 0.35 + 0.65 * dreadLevel : 1));
     while (words.length < wanted && !frozen) spawnWord(!entered);
     for (let i = words.length - 1; i >= 0; i--) {
       const w = words[i];
@@ -722,10 +620,9 @@ void main() {
       w.y += w.vy * step;
       w.vx *= 1 - 0.15 * step;
       if (w.y > H + 20 || w.x < -w.img.width - 20 || w.x > W + 20) { words.splice(i, 1); continue; }
-      const shake = frozen ? 0 : w.shake;
       ctx.save();
-      ctx.globalAlpha = clue && clue.found ? w.alpha * 0.25 : w.alpha;
-      ctx.translate(w.x + w.img.width / 2 + rand(-shake, shake), w.y + w.img.height / 2 + rand(-shake, shake));
+      ctx.globalAlpha = clue && clue.found ? w.alpha * 0.2 : w.alpha;
+      ctx.translate(w.x + w.img.width / 2, w.y + w.img.height / 2);
       ctx.rotate(w.tilt);
       ctx.drawImage(w.img, -w.img.width / 2, -w.img.height / 2);
       ctx.restore();
@@ -738,18 +635,16 @@ void main() {
 
   function drawScare() {
     const lunge = clamp(phaseTime / 0.11);
-    const h = H * (0.5 + lunge * lunge * 0.62 + phaseTime * 0.1);
+    const h = H * (0.55 + lunge * lunge * 0.47 + phaseTime * 0.08);
     const jolt = 30 * unit * (1 - phaseTime * 0.4);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = '#050000';
+    ctx.fillStyle = '#0a0000';
     ctx.fillRect(0, 0, W, H);
     ctx.save();
-    ctx.translate(W / 2 + rand(-jolt, jolt), H * 0.5 + rand(-jolt, jolt));
+    // gözlük ve göğüsteki işaret birlikte ekranda kalsın
+    ctx.translate(W / 2 + rand(-jolt, jolt), H * 0.24 + rand(-jolt, jolt));
     ctx.rotate(rand(-0.05, 0.05));
-    ctx.drawImage(screamFace, -h * 0.4, -h / 2, h * 0.8, h);
-    ctx.globalCompositeOperation = 'lighter'; // yüzü patlat
-    ctx.globalAlpha = 0.18;
-    ctx.drawImage(screamFace, -h * 0.4, -h / 2, h * 0.8, h);
+    ctx.drawImage(screamFace, -h * 0.4, -h * 0.25, h * 0.8, h);
     ctx.restore();
   }
 
@@ -768,19 +663,19 @@ void main() {
     spike = Math.max(0, spike - dt * 2.5);
 
     // titreme saniyede 3'ten yavaş: hızlı yanıp sönme nöbet tetikleyebilir
-    let dim = flicker && Math.sin(clock * 16) > 0.2 ? 0.5 : 1;
-    let glitch = spike + (Math.random() < 0.012 ? 0.45 : 0.04);
-    let radius = 0.52 + Math.sin(clock * 2.1) * 0.012;
+    let dim = flicker && Math.sin(clock * 16) > 0.2 ? 0.6 : 1;
+    let glitch = spike + (Math.random() < 0.01 ? 0.4 : 0.03);
+    let radius = 0.55 + Math.sin(clock * 2.1) * 0.012;
     let red = 0;
     if (phase === 'hush') {
       dim = Math.max(0.2, 1 - phaseTime * 0.9);
       radius = Math.max(0.2, radius - phaseTime * 0.13);
       glitch = 0;
     } else if (phase === 'scare') {
-      dim = 1.1;
+      dim = 0.82; // fazlası siyah kumaşı ten rengine çeviriyor
       radius = 6;
       glitch = 0.35;
-      red = 0.25;
+      red = 0.2;
     } else if (phase === 'black') {
       dim = message ? 1 : 0;
       radius = 6;
