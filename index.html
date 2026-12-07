@@ -9,12 +9,20 @@
     html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
     canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; cursor: none; touch-action: none; }
     #gate {
-      position: fixed; inset: 0; width: 100%; border: 0; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
+      position: fixed; inset: 0; margin: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2rem;
       background: rgba(0, 0, 0, .88); color: #b51414;
       font: 3rem "Times New Roman", serif; letter-spacing: .5em;
     }
     #gate[hidden] { display: none; }
+    #gate input, #gate button { background: none; border: 0; font: inherit; text-align: center; }
+    #gate input {
+      width: min(14ch, 80vw); padding: .2em 0; color: #d6d0c4; border-bottom: 1px solid #4a2020; border-radius: 0;
+      font-size: 1.6rem; letter-spacing: .15em; outline: none;
+    }
+    #gate input:focus { border-bottom-color: #b51414; }
+    #gate input::placeholder { color: #5c5650; }
+    #gate button { cursor: pointer; color: inherit; letter-spacing: inherit; }
     #caption {
       position: fixed; left: 0; right: 0; bottom: 9vh; padding: 0 6vw; pointer-events: none;
       text-align: center; color: #ddd6c8; text-shadow: 0 0 8px #000, 0 0 3px #000;
@@ -37,16 +45,17 @@
 </head>
 <body>
   <canvas id="void" aria-label="Aşağı doğru akan okunmaz yazılar ve garip resimler"></canvas>
-  <button id="gate" type="button">
-    g̷i̶r̵
-  </button>
+  <form id="gate">
+    <input id="player" type="text" maxlength="14" required placeholder="adın" aria-label="Adın" autocomplete="off" spellcheck="false">
+    <button type="submit">g̷i̶r̵</button>
+  </form>
   <div id="caption" aria-live="polite"></div>
   <div id="card" hidden><h1></h1><h2></h2><button type="button"></button></div>
   <script src="faces.js?v=3"></script>
   <script src="sounds.js?v=3"></script>
   <script src="sound.js?v=4"></script>
-  <script src="props.js?v=4"></script>
-  <script src="story.js?v=4"></script>
-  <script src="horror.js?v=4"></script>
+  <script src="props.js?v=5"></script>
+  <script src="story.js?v=5"></script>
+  <script src="horror.js?v=5"></script>
 </body>
 </html>

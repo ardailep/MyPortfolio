@@ -8,6 +8,7 @@
 //   s.find(ad, yazı)     poster, ledger, drawing, tv: fenerle bulunana kadar bekler
 //   s.still(saniye)      KIPIRDAMA; kıpırdarsan yakalanırsın
 //   s.scare()            sessizlik ve jumpscare
+//   s.name               oyuncunun adı (Türkçe ek bozulmasın diye adın sonuna ek getirme)
 const NEXT_TITLE = 'BÖLÜM 4 — ZEMİN YOK'; // henüz yazılmadı
 
 const EPISODES = [
@@ -18,7 +19,7 @@ const EPISODES = [
       await s.say('17 Kasım. Bodrumda daha önce olmayan bir kapı buldum.');
       s.sound('creak');
       await s.say('Arkasında bir merdiven var. Sadece aşağı iniyor.');
-      await s.say('Adım Deniz. Bunu okuyorsan ben geri dönemedim.');
+      await s.say(`Adım ${s.name}. Bunu okuyorsan ben geri dönemedim.`);
       s.dread(0.3);
       await s.find('poster', 'Karanlıkta bir şey asılı. Fenerle bul.');
       await s.say('O afiş ben inmeden önce de oradaydı.');
@@ -95,7 +96,8 @@ const EPISODES = [
       await s.still(8);
       s.show('eye', { x: 0.5, y: 0.4, size: 0.42, time: 14 });
       await s.say('Sana bir şey itiraf etmem lazım.');
-      await s.say('Deniz bunları yazamaz. Deniz’in artık elleri yok.');
+      await s.say(`Bunları yazan sen değilsin, ${s.name}.`);
+      await s.say('Yazını taklit etmeyi çok önce öğrendim.');
       s.dread(1);
       await s.say('Birinin aşağıda kalması gerekiyordu. Sen kendi ayağınla geldin.');
       await s.scare();

@@ -230,7 +230,7 @@ const Props = (() => {
     return [c, g];
   }
 
-  function poster() {
+  function poster(who) {
     const [c, g] = paper('#bfb497');
     g.font = 'bold 92px Impact, "Arial Black", sans-serif';
     g.fillText('KAYIP', 250, 108);
@@ -250,7 +250,7 @@ const Props = (() => {
     for (let i = 0; i < 70; i++) stroke(g, 1.5, [[rand(195, 305), rand(228, 254)], [rand(195, 305), rand(228, 254)]]);
     g.fillStyle = '#171310';
     g.font = 'bold 40px "Courier New", monospace';
-    g.fillText('DENİZ ARAL, 19', 250, 482);
+    g.fillText(who, 250, 482, 440);
     g.font = '23px "Courier New", monospace';
     g.fillText('En son bodrum kapısında', 250, 530);
     g.fillText('görüldü. 17 Kasım.', 250, 560);
@@ -260,7 +260,7 @@ const Props = (() => {
     return c;
   }
 
-  function ledger() {
+  function ledger(who) {
     const [c, g] = paper('#b8ac8c');
     eye(g, 250, 78, 56, { x: 250, y: 78 }, 1, 1, 0);
     g.textAlign = 'center';
@@ -271,7 +271,7 @@ const Props = (() => {
     for (let y = 218; y < 620; y += 48) stroke(g, 1, [[30, y], [470, y]]);
     g.textAlign = 'left';
     g.font = '28px "Courier New", monospace';
-    const names = ['1987  N. Taşkın', '1994  H. Demirel', '2003  S. Akgün', '2011  B. Yalçın', '2019  E. Soylu', '2025  D. Aral'];
+    const names = ['1987  N. Taşkın', '1994  H. Demirel', '2003  S. Akgün', '2011  B. Yalçın', '2019  E. Soylu', '2025  K. Aral'];
     names.forEach((name, i) => {
       const y = 208 + i * 48;
       g.fillStyle = '#171310';
@@ -281,7 +281,7 @@ const Props = (() => {
     });
     g.fillStyle = '#8c0b0b';
     g.font = 'bold 44px "Courier New", monospace';
-    g.fillText('2026  SEN', 56, 502);
+    g.fillText(`2026  ${who}`, 56, 502, 400);
     return c;
   }
 
@@ -318,5 +318,8 @@ const Props = (() => {
     return c;
   }
 
-  return { guest, eye, sigil, tv, clues: { poster: poster(), ledger: ledger(), drawing: drawing() } };
+  // İpuçları oyuncunun adıyla, gerektiği anda çizilir.
+  const clue = (kind, who) => ({ poster, ledger, drawing })[kind](who);
+
+  return { guest, eye, sigil, tv, clue };
 })();

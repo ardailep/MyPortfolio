@@ -3,6 +3,9 @@
 (() => {
   const screen = document.getElementById('void');
   const gate = document.getElementById('gate');
+  const nameInput = document.getElementById('player');
+  let player = '';      // oyuncunun girişte yazdığı ad
+  let shout = '';       // aynı adın BÜYÜK harflisi
 
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -295,7 +298,7 @@ void main() {
   let message = null;
 
   function showMessage(life) {
-    const text = pick(MESSAGES);
+    const text = pick(shout ? [...MESSAGES, `${shout}, ARKANA BAKMA`, `SENİ GÖRÜYORUM ${shout}`, shout] : MESSAGES);
     message = { text: corrupt(text.length, text), x: W * rand(0.35, 0.65), y: H * rand(0.18, 0.55), age: 0, life };
   }
 
@@ -381,7 +384,7 @@ void main() {
     if (clue.name === 'tv') {
       Props.tv(ctx, x, y, h * 1.05, clock, alpha);
     } else {
-      const img = Props.clues[clue.name];
+      const img = clue.img;
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(x, y);
@@ -443,7 +446,8 @@ void main() {
   }
 
   async function find(name, prompt) {
-    clue = { name, x: pick([rand(0.13, 0.3), rand(0.7, 0.87)]), y: rand(0.25, 0.5), tilt: rand(-0.12, 0.12), age: 0, zoom: 0, found: false };
+    const img = name === 'tv' ? null : Props.clue(name, shout);
+    clue = { name, img, x: pick([rand(0.13, 0.3), rand(0.7, 0.87)]), y: rand(0.25, 0.5), tilt: rand(-0.12, 0.12), age: 0, zoom: 0, found: false };
     write(prompt, 'hint');
     let held = 0;
     await until(dt => {
@@ -509,7 +513,7 @@ void main() {
     Sound.setTension(level);
   }
 
-  const story = { say, wait, find, still, show, scare, dread, sound: name => Sound.cue(name) };
+  const story = { say, wait, find, still, show, scare, dread, sound: name => Sound.cue(name), get name() { return player; } };
 
   async function showCard(big, small, seconds) {
     card.querySelector('h1').textContent = big;
@@ -542,7 +546,7 @@ void main() {
     nextCameo = rand(18, 28);
     nextMessage = rand(25, 40);
     await showCard(`BÖLÜM ${index + 1}`, episode.name, 3.5);
-    if (again) await say('Yine mi geldin?');
+    if (again) await say(`Yine mi geldin, ${player}?`);
     await episode.play(story);
 
     save(index + 1);
@@ -569,7 +573,20 @@ void main() {
   let breathed = false, scareCount = 0, screamFace = null;
   let flicker = 0, spike = 0;
 
-  gate.addEventListener('click', () => {
+  try { nameInput.value = localStorage.getItem('asagida-ad') || ''; } catch {}
+
+  gate.addEventListener('submit', event => {
+    event.preventDefault();
+    const typed = nameInput.value.trim().replace(/s+/g, ' ');
+    if (!typed) { nameInput.value = ''; nameInput.focus(); return; }
+    player = typed.charAt(0).toLocaleUpperCase('tr-TR') + typed.slice(1);
+    shout = player.toLocaleUpperCase('tr-TR');
+    try { // başka bir isim yeni bir oyuncu demek: hikâye baştan başlar
+      const before = localStorage.getItem('asagida-ad') || '';
+      if (before.toLocaleUpperCase('tr-TR') !== shout) save(0);
+      localStorage.setItem('asagida-ad', player);
+    } catch {}
+    nameInput.blur();
     Sound.start();
     gate.hidden = true;
     const root = document.documentElement;
@@ -580,7 +597,7 @@ void main() {
 
   const title = document.title;
   document.addEventListener('visibilitychange', () => {
-    document.title = document.hidden && entered ? 'geri dön' : title;
+    document.title = document.hidden && entered ? `geri dön ${player}` : title;
   });
 
   function setPhase(next) {
