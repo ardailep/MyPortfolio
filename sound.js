@@ -254,6 +254,20 @@ const Sound = (() => {
 
   /* ---------- dışarıya açılanlar ---------- */
 
+  // Hikâyenin istediği anda çaldığı sesler
+  function cue(name) {
+    if (!ac) return;
+    const list = { knock, footsteps, creak, murmur, musicBox, whisper: iSeeYou, breath: () => breath(), strings };
+    if (list[name]) list[name]();
+  }
+
+  // Altyazı yazılırken tıkırtı
+  function tick() {
+    if (!ac) return;
+    const t = ac.currentTime;
+    noise(filter('bandpass', rand(1800, 2600), 6, envelope(out, t, 0.12, 0.002, 0.035)), t, t + 0.04);
+  }
+
   // Yalnızca bir tıklama içinden çağrılmalı, yoksa tarayıcı sesi engeller.
   function start() {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -316,10 +330,6 @@ const Sound = (() => {
     if (ac) breath(out, 0.28);
   }
 
-  function lateWhisper() {
-    if (ac && !play('whisper', out, 1.8)) whisper(out);
-  }
-
   let screams = 0;
 
   // Fenerle bir yüzü yakaladığında
@@ -376,5 +386,5 @@ const Sound = (() => {
     noise(filter('highpass', 1800, 0.7, envelope(out, t, 0.7, 0.004, 0.6)), t, end);
   }
 
-  return { start, setTension, hush, restore, closeBreath, lateWhisper, sting, scream };
+  return { start, cue, tick, setTension, hush, restore, closeBreath, sting, scream };
 })();

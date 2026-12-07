@@ -7,26 +7,46 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='7' fill='%23bbb'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23600'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23000'/%3E%3C/svg%3E">
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
-    canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; cursor: none; }
+    canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; cursor: none; touch-action: none; }
     #gate {
       position: fixed; inset: 0; width: 100%; border: 0; cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
+      display: flex; align-items: center; justify-content: center;
       background: rgba(0, 0, 0, .88); color: #b51414;
       font: 3rem "Times New Roman", serif; letter-spacing: .5em;
     }
-    #gate small { font-size: .9rem; line-height: 1.8; letter-spacing: .1em; color: #9a968e; padding: 0 1rem; }
     #gate[hidden] { display: none; }
+    #caption {
+      position: fixed; left: 0; right: 0; bottom: 9vh; padding: 0 6vw; pointer-events: none;
+      text-align: center; color: #ddd6c8; text-shadow: 0 0 8px #000, 0 0 3px #000;
+      font: clamp(1.1rem, 2.6vw, 1.8rem)/1.5 "Times New Roman", serif; letter-spacing: .03em;
+    }
+    #caption.hint { color: #a39c8e; font-style: italic; }
+    #caption.warn { color: #c01414; font-size: clamp(2rem, 7vw, 4.5rem); letter-spacing: .3em; bottom: 42vh; }
+    #card {
+      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: #000; text-align: center; font-family: "Times New Roman", serif; font-weight: normal;
+    }
+    #card[hidden], #card button[hidden] { display: none; }
+    #card h1 { margin: 0; color: #8a857b; font-size: clamp(1rem, 3vw, 1.5rem); font-weight: normal; letter-spacing: .6em; }
+    #card h2 { margin: 1.2rem 1rem; color: #b51414; font-size: clamp(1.8rem, 7vw, 4rem); font-weight: normal; letter-spacing: .2em; }
+    #card button {
+      margin-top: 2rem; border: 0; background: none; cursor: pointer; color: #d6d0c4;
+      font: 1.6rem "Times New Roman", serif; letter-spacing: .5em;
+    }
   </style>
 </head>
 <body>
   <canvas id="void" aria-label="Aşağı doğru akan okunmaz yazılar ve garip resimler"></canvas>
   <button id="gate" type="button">
-    <span>g̷i̶r̵</span>
-    <small>Kulaklık tak, ışığı kapat.<br>Yüksek ses, titreyen ve ani korkutucu görüntüler içerir.</small>
+    g̷i̶r̵
   </button>
+  <div id="caption" aria-live="polite"></div>
+  <div id="card" hidden><h1></h1><h2></h2><button type="button"></button></div>
   <script src="faces.js?v=3"></script>
   <script src="sounds.js?v=3"></script>
-  <script src="sound.js?v=3"></script>
-  <script src="horror.js?v=3"></script>
+  <script src="sound.js?v=4"></script>
+  <script src="props.js?v=4"></script>
+  <script src="story.js?v=4"></script>
+  <script src="horror.js?v=4"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
-// Sahne: aşağı akan okunmaz yazılar, karanlıktan bakan yüzler, el feneri
-// ve ne zaman geleceği belli olmayan korkutmalar.
+// Sahne ve hikâye motoru: aşağı akan yazılar, karanlıktan bakan yüzler,
+// el feneri, ipuçları ve korkutmalar. Hikâyenin kendisi story.js'de.
 (() => {
   const screen = document.getElementById('void');
   const gate = document.getElementById('gate');
@@ -289,56 +289,6 @@ void main() {
     watchers.push({ x: W * edge, y: H * rand(0.1, 0.85), size: rand(1.6, 3.6) * unit, age: 0, life: rand(4, 10) });
   }
 
-  // Uzakta duran, her seferinde biraz daha yaklaşan figür
-  const [figure, figureCtx] = layer(300, 700);
-  (() => {
-    const g = figureCtx;
-    g.fillStyle = g.strokeStyle = g.shadowColor = '#000';
-    g.shadowBlur = 14;
-    g.lineCap = g.lineJoin = 'round';
-    g.beginPath();
-    g.ellipse(162, 110, 33, 47, 0.28, 0, Math.PI * 2);
-    g.fill();
-    g.beginPath();
-    g.moveTo(138, 150);
-    g.bezierCurveTo(95, 175, 112, 280, 126, 400);
-    g.lineTo(180, 400);
-    g.bezierCurveTo(192, 280, 212, 180, 163, 152);
-    g.fill();
-    const limb = (width, points) => {
-      for (let i = 1; i < points.length; i++) {
-        g.lineWidth = width * (1 - i * 0.18);
-        g.beginPath();
-        g.moveTo(...points[i - 1]);
-        g.lineTo(...points[i]);
-        g.stroke();
-      }
-    };
-    limb(24, [[128, 185], [88, 300], [96, 450], [86, 545]]);
-    limb(24, [[170, 185], [214, 295], [196, 440], [214, 560]]);
-    limb(34, [[138, 390], [132, 530], [124, 680]]);
-    limb(34, [[168, 390], [178, 525], [172, 680]]);
-    for (const [x, y] of [[86, 545], [214, 560]]) {
-      for (let i = -2; i <= 2; i++) limb(7, [[x, y], [x + i * 9, y + 55 - Math.abs(i) * 6]]);
-    }
-    g.shadowBlur = 6;
-    g.shadowColor = g.fillStyle = '#cfc8ba';
-    for (const [x, y] of [[152, 104], [176, 111]]) {
-      g.beginPath();
-      g.arc(x, y, 2.4, 0, Math.PI * 2);
-      g.fill();
-    }
-  })();
-
-  let stalker = null;
-  let stalkerStep = 0;
-
-  function spawnStalker() {
-    const size = [0.34, 0.5, 0.72, 1.05][stalkerStep % 4];
-    stalkerStep++;
-    stalker = { x: W * rand(0.2, 0.8), h: H * size, age: 0, life: rand(3.5, 6) };
-  }
-
   /* ---------- arada beliren okunabilir şeyler ---------- */
 
   const MESSAGES = ['ARKANA BAKMA', 'SENİ GÖRÜYORUM', 'YALNIZ DEĞİLSİN', 'UYUMA', 'NEDEN HÂLÂ BURADASIN', 'ARKANDA'];
@@ -346,7 +296,7 @@ void main() {
 
   function showMessage(life) {
     const text = pick(MESSAGES);
-    message = { text: corrupt(text.length, text), x: W * rand(0.35, 0.65), y: H * rand(0.3, 0.7), age: 0, life };
+    message = { text: corrupt(text.length, text), x: W * rand(0.35, 0.65), y: H * rand(0.18, 0.55), age: 0, life };
   }
 
   function drawMessage(dt) {
@@ -362,14 +312,261 @@ void main() {
     ctx.restore();
   }
 
-  /* ---------- yönetmen: gerilimi ayarlar ---------- */
+  /* ---------- hikâyenin sahneleri ---------- */
+
+  const cameos = [];   // Misafir, göz, mühür, televizyon
+  let clue = null;     // fenerle aranan şey
+  let holding = null;  // "kıpırdama" anı
+
+  function show(type, options = {}) {
+    cameos.push({ type, x: 0.5, y: 0.5, size: 0.4, time: 5, peak: 1, age: 0, ...options });
+  }
+
+  function drawGuest(x, height, alpha) {
+    const w = height * 420 / 900;
+    const cy = H - height * 0.58;
+    // arkasında soluk bir ışık, yoksa karanlıkta seçilmez
+    const glow = ctx.createRadialGradient(x, cy, 0, x, cy, height * 0.68);
+    glow.addColorStop(0, `rgba(118,108,92,${0.55 * alpha})`);
+    glow.addColorStop(1, 'rgba(118,108,92,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(Props.guest, x - w / 2, H - height * 0.98, w, height);
+    ctx.globalAlpha = 1;
+  }
+
+  function drawCameos(dt) {
+    for (let i = cameos.length - 1; i >= 0; i--) {
+      const c = cameos[i];
+      c.age += dt;
+      if (c.age >= c.time) { cameos.splice(i, 1); continue; }
+      const alpha = clamp(Math.min(c.age / 1.1, (c.time - c.age) / 0.2)) * c.peak;
+      const size = c.size * H;
+      if (c.type === 'guest') {
+        drawGuest(c.x * W + rand(-0.8, 0.8), size, alpha);
+      } else if (c.type === 'eye') {
+        const blink = c.age % 4.3 > 4.1 ? 0.1 : 1;
+        const open = c.close ? clamp(1.4 - c.age / c.time * 1.6) : Math.min(blink, clamp(c.age / 1.6));
+        Props.eye(ctx, c.x * W, c.y * H, Math.min(size, W * 0.45), torch, open, alpha, clock);
+      } else if (c.type === 'sigil') {
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.65;
+        ctx.translate(c.x * W, c.y * H);
+        ctx.rotate(c.age * 0.07);
+        ctx.drawImage(Props.sigil, -size / 2, -size / 2, size, size);
+        ctx.restore();
+      } else {
+        Props.tv(ctx, c.x * W, c.y * H, Math.min(size, W * 0.7), clock, alpha);
+      }
+    }
+  }
+
+  function drawClue(dt) {
+    if (!clue) return;
+    clue.age += dt;
+    const baseH = Math.min(H * 0.34, W * 0.5);
+    let x = clue.x * W, y = clue.y * H, h = baseH, alpha;
+    if (clue.found) { // bulununca ekranın ortasına gelir
+      clue.zoom = Math.min(1, clue.zoom + dt * 2);
+      const k = clue.zoom * clue.zoom * (3 - 2 * clue.zoom);
+      x += (W / 2 - x) * k;
+      y += (H * 0.43 - y) * k;
+      h += (Math.min(H * 0.7, W * 1.05) - baseH) * k;
+      alpha = 1;
+    } else {
+      const near = clamp(1.5 - Math.hypot(torch.x - x, torch.y - y) / (H * 0.3));
+      alpha = clamp(clue.age) * ((clue.name === 'tv' ? 0.3 : 0.13) + near * 0.7);
+    }
+    if (clue.name === 'tv') {
+      Props.tv(ctx, x, y, h * 1.05, clock, alpha);
+    } else {
+      const img = Props.clues[clue.name];
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(x, y);
+      ctx.rotate(clue.found ? 0.015 : clue.tilt);
+      ctx.drawImage(img, -h * 0.39, -h / 2, h * 0.781, h);
+      ctx.restore();
+    }
+  }
+
+  function drawHolding(dt) {
+    if (!holding) return;
+    holding.age += dt;
+    // Misafir yavaşça önünden geçiyor
+    const p = clamp(holding.age / holding.length);
+    drawGuest(W * (-0.1 + p * 1.2), H * (0.9 + Math.sin(p * Math.PI) * 0.1), 0.95);
+  }
+
+  /* ---------- hikâye motoru ---------- */
+
+  const caption = document.getElementById('caption');
+  const card = document.getElementById('card');
+  const tasks = [];
+
+  // step her karede çağrılır; true dönünce iş biter. Sekme gizliyken zaman durur.
+  const until = step => new Promise(done => tasks.push({ step, done }));
+
+  function wait(seconds) {
+    let left = seconds;
+    return until(dt => (left -= dt) <= 0);
+  }
+
+  function runTasks(dt) {
+    for (let i = tasks.length - 1; i >= 0; i--) {
+      if (tasks[i].step(dt)) tasks.splice(i, 1)[0].done();
+    }
+  }
+
+  function write(text, kind = '') {
+    caption.textContent = text;
+    caption.className = kind;
+  }
+
+  async function say(text) {
+    let shown = 0, typed = 0;
+    write('');
+    await until(dt => {
+      shown += dt * 26;
+      const next = Math.min(text.length, Math.floor(shown));
+      if (next !== typed) {
+        typed = next;
+        caption.textContent = text.slice(0, typed);
+        if (typed % 3 === 1) Sound.tick();
+      }
+      return typed >= text.length;
+    });
+    await wait(1.5 + text.length * 0.03);
+    write('');
+    await wait(0.35);
+  }
+
+  async function find(name, prompt) {
+    clue = { name, x: pick([rand(0.13, 0.3), rand(0.7, 0.87)]), y: rand(0.25, 0.5), tilt: rand(-0.12, 0.12), age: 0, zoom: 0, found: false };
+    write(prompt, 'hint');
+    let held = 0;
+    await until(dt => {
+      const close = clock - mouse.movedAt < 3 &&
+        Math.hypot(torch.x - clue.x * W, torch.y - clue.y * H) < H * 0.16;
+      held = close ? held + dt : Math.max(0, held - dt);
+      return held > 0.8 || clue.age > 30; // bulamazsan kendisi gelir
+    });
+    clue.found = true;
+    write('');
+    Sound.sting();
+    spike = 0.5;
+    await wait(name === 'tv' ? 5 : 7);
+    clue = null;
+    await wait(0.4);
+  }
+
+  async function still(seconds) {
+    apparitions.length = 0;
+    message = null;
+    Sound.hush();
+    write('KIPIRDAMA.', 'warn');
+    await wait(1.8); // elini çekmen için süre
+    const start = { x: mouse.x, y: mouse.y };
+    let moved = false, breath = 1;
+    const press = () => { moved = true; };
+    window.addEventListener('pointerdown', press);
+    window.addEventListener('keydown', press);
+    holding = { age: 0, length: seconds };
+    await until(dt => {
+      if ((breath -= dt) <= 0) { Sound.closeBreath(); breath = 3; }
+      if (Math.hypot(mouse.x - start.x, mouse.y - start.y) > 14) moved = true;
+      return moved || holding.age >= seconds;
+    });
+    window.removeEventListener('pointerdown', press);
+    window.removeEventListener('keydown', press);
+    holding = null;
+    write('');
+    if (moved) {
+      await scare(true);
+    } else {
+      Sound.restore();
+      await say('...geçti.');
+    }
+    return !moved;
+  }
+
+  function scare(instant) {
+    write('');
+    message = null;
+    clue = null;
+    cameos.length = 0;
+    Sound.hush();
+    setPhase('hush');
+    breathed = instant;
+    if (instant) phaseTime = 3.3; // yakalandın: bekleme yok
+    return until(() => phase === 'run');
+  }
+
+  let dreadLevel = 0.1;
+  function dread(level) {
+    dreadLevel = level;
+    Sound.setTension(level);
+  }
+
+  const story = { say, wait, find, still, show, scare, dread, sound: name => Sound.cue(name) };
+
+  async function showCard(big, small, seconds) {
+    card.querySelector('h1').textContent = big;
+    card.querySelector('h2').textContent = small;
+    card.querySelector('button').hidden = true;
+    card.hidden = false;
+    await wait(seconds);
+    card.hidden = true;
+  }
+
+  function save(index) {
+    try { localStorage.setItem('asagida-bolum', index); } catch {}
+  }
+
+  function saved() {
+    const asked = Number(new URLSearchParams(location.search).get('bolum')); // ?bolum=2
+    if (asked >= 1 && asked <= EPISODES.length) return asked - 1;
+    try { return Number(localStorage.getItem('asagida-bolum')) || 0; } catch { return 0; }
+  }
+
+  async function playEpisode(index) {
+    const again = index >= EPISODES.length; // bütün bölümleri bitirip geri dönmüş
+    if (again) index = 0;
+    const episode = EPISODES[index];
+    save(index);
+    apparitions.length = watchers.length = cameos.length = 0;
+    dread(0.1);
+    nextFace = 6;
+    nextWatcher = 9;
+    nextCameo = rand(18, 28);
+    nextMessage = rand(25, 40);
+    await showCard(`BÖLÜM ${index + 1}`, episode.name, 3.5);
+    if (again) await say('Yine mi geldin?');
+    await episode.play(story);
+
+    save(index + 1);
+    dread(0.1);
+    const last = index + 1 >= EPISODES.length;
+    card.querySelector('h1').textContent = last ? 'DEVAM EDECEK' : `BÖLÜM ${index + 1} SONU`;
+    card.querySelector('h2').textContent = last ? NEXT_TITLE : `sırada: ${EPISODES[index + 1].name}`;
+    const button = card.querySelector('button');
+    button.textContent = last ? 'baştan' : 'devam';
+    button.hidden = false;
+    button.onclick = () => {
+      card.hidden = true;
+      playEpisode(last ? 0 : index + 1);
+    };
+    card.hidden = false;
+  }
+
+  /* ---------- yönetmen: arka plandaki korkular ---------- */
 
   let entered = false;
   let phase = 'run';     // run → hush → scare → black → run
   let phaseTime = 0;
-  let elapsed = 0;
-  let nextScare = 0, nextFace = 0, nextWatcher = 0, nextStalker = 0, nextMessage = 0;
-  let fake = false, breathed = false, scareCount = 0, screamFace = null;
+  let nextFace = 0, nextWatcher = 0, nextCameo = 0, nextMessage = 0;
+  let breathed = false, scareCount = 0, screamFace = null;
   let flicker = 0, spike = 0;
 
   gate.addEventListener('click', () => {
@@ -378,14 +575,7 @@ void main() {
     const root = document.documentElement;
     if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
     entered = true;
-    elapsed = 0;
-    phase = 'run';
-    nextScare = rand(24, 34);
-    nextFace = 4;
-    nextWatcher = 7;
-    nextStalker = rand(12, 16);
-    nextMessage = rand(16, 22);
-    apparitions.length = 0;
+    playEpisode(saved());
   });
 
   const title = document.title;
@@ -401,40 +591,38 @@ void main() {
   function direct(dt) {
     phaseTime += dt;
     if (phase === 'run') {
-      elapsed += dt;
-      const tension = clamp(elapsed / 30);
-      Sound.setTension(tension);
-      if ((nextFace -= dt) <= 0 && apparitions.length < (tension > 0.6 ? 3 : 1)) {
-        spawnApparition();
-        nextFace = rand(3, 7) - tension * 1.5;
+      if (!card.hidden || clue || holding) return; // hikâye anında dikkat dağıtma
+      if ((nextFace -= dt) <= 0) {
+        if (dreadLevel > 0.25 && !cameos.length && apparitions.length < (dreadLevel > 0.65 ? 3 : 1)) spawnApparition();
+        nextFace = rand(4, 8) - dreadLevel * 2;
       }
-      if ((nextWatcher -= dt) <= 0) { spawnWatcher(); nextWatcher = rand(3, 8); }
-      if ((nextStalker -= dt) <= 0) { spawnStalker(); nextStalker = rand(14, 26); }
-      if ((nextMessage -= dt) <= 0) { showMessage(rand(1.4, 2.6)); nextMessage = rand(18, 34); }
-      if (Math.random() < dt * 0.09) flicker = rand(0.12, 0.4); // ışık gidip geliyor
-      if ((nextScare -= dt) <= 0) {
-        setPhase('hush');
-        fake = scareCount > 0 && Math.random() < 0.25; // bazen hiçbir şey olmaz
-        breathed = false;
-        message = null;
-        stalker = null;
-        Sound.hush();
+      if ((nextWatcher -= dt) <= 0) { spawnWatcher(); nextWatcher = rand(4, 9); }
+      if ((nextCameo -= dt) <= 0) { // bazen bir anlığına bir şeyler görünür
+        if (!cameos.length) {
+          const type = pick(['eye', 'eye', 'guest', 'guest', 'sigil', 'tv']);
+          show(type, {
+            x: pick([rand(0.12, 0.3), rand(0.7, 0.88)]),
+            y: rand(0.25, 0.55),
+            size: type === 'guest' ? rand(0.3, 0.6) : type === 'tv' ? 0.28 : rand(0.18, 0.32),
+            time: rand(1.6, 3.5),
+            peak: 0.75,
+          });
+        }
+        nextCameo = rand(14, 28);
       }
+      if ((nextMessage -= dt) <= 0) {
+        if (!caption.textContent) showMessage(rand(1.2, 2.2));
+        nextMessage = rand(30, 55);
+      }
+      if (Math.random() < dt * 0.08) flicker = rand(0.2, 0.5); // ışık gidip geliyor
     } else if (phase === 'hush') {
       if (!breathed && phaseTime > 1.1) { breathed = true; Sound.closeBreath(); }
       if (phaseTime > 3.4) {
-        if (fake || !screamers.length) {
-          Sound.lateWhisper();
-          Sound.restore();
-          setPhase('run');
-          nextScare = rand(9, 18);
-          scareCount = 0;
-        } else {
-          screamFace = screamers[scareCount % screamers.length];
-          scareCount++;
-          setPhase('scare');
-          Sound.scream();
-        }
+        if (!screamers.length) { Sound.restore(); setPhase('run'); return; }
+        screamFace = screamers[scareCount % screamers.length];
+        scareCount++;
+        setPhase('scare');
+        Sound.scream();
       }
     } else if (phase === 'scare') {
       if (phaseTime > 1.35) {
@@ -445,9 +633,7 @@ void main() {
     } else if (phaseTime > 3) { // black
       Sound.restore();
       setPhase('run');
-      elapsed = 18;
-      nextScare = rand(30, 60);
-      nextFace = 2;
+      nextFace = 4;
     } else if (!message && phaseTime > 1.3 && phaseTime < 1.4) {
       showMessage(1.4);
       message.x = W / 2;
@@ -458,7 +644,7 @@ void main() {
   /* ---------- çizim ---------- */
 
   function drawScene(dt) {
-    const frozen = phase === 'hush'; // sessizlikte her şey donar
+    const frozen = phase === 'hush' || holding !== null; // sessizlikte her şey donar
     const step = frozen ? 0 : dt;
 
     fall = (fall + step * 34) % 512;
@@ -469,20 +655,7 @@ void main() {
     ctx.fillRect(0, 0, W, H + 512);
     ctx.restore();
 
-    if (stalker) {
-      stalker.age += step;
-      const w = stalker.h * 3 / 7;
-      const fade = clamp(Math.min(stalker.age / 1.2, (stalker.life - stalker.age) / 0.15));
-      // arkasında soluk bir ışık, yoksa karanlıkta seçilmez
-      const glow = ctx.createRadialGradient(stalker.x, H - stalker.h * 0.6, 0, stalker.x, H - stalker.h * 0.6, stalker.h * 0.65);
-      glow.addColorStop(0, `rgba(105,98,84,${0.5 * fade})`);
-      glow.addColorStop(1, 'rgba(105,98,84,0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, W, H);
-      ctx.globalAlpha = fade;
-      ctx.drawImage(figure, stalker.x - w / 2, H - stalker.h * 0.97, w, stalker.h);
-      if (stalker.age > stalker.life) stalker = null;
-    }
+    drawCameos(step);
 
     for (let i = apparitions.length - 1; i >= 0; i--) {
       const a = apparitions[i];
@@ -535,7 +708,7 @@ void main() {
     }
 
     const base = Math.max(16, Math.min(44, W * H / 38000));
-    const wanted = Math.round(base * (entered ? 0.45 + 0.65 * clamp(elapsed / 40) : 0.9));
+    const wanted = Math.round(base * (entered ? 0.35 + 0.65 * dreadLevel : 0.9));
     while (words.length < wanted && !frozen) spawnWord(!entered);
     for (let i = words.length - 1; i >= 0; i--) {
       const w = words[i];
@@ -545,13 +718,15 @@ void main() {
       if (w.y > H + 20 || w.x < -w.img.width - 20 || w.x > W + 20) { words.splice(i, 1); continue; }
       const shake = frozen ? 0 : w.shake;
       ctx.save();
-      ctx.globalAlpha = w.alpha;
+      ctx.globalAlpha = clue && clue.found ? w.alpha * 0.25 : w.alpha;
       ctx.translate(w.x + w.img.width / 2 + rand(-shake, shake), w.y + w.img.height / 2 + rand(-shake, shake));
       ctx.rotate(w.tilt);
       ctx.drawImage(w.img, -w.img.width / 2, -w.img.height / 2);
       ctx.restore();
     }
 
+    drawHolding(dt);
+    drawClue(dt);
     drawMessage(dt);
   }
 
@@ -586,7 +761,8 @@ void main() {
     flicker = Math.max(0, flicker - dt);
     spike = Math.max(0, spike - dt * 2.5);
 
-    let dim = flicker && Math.sin(clock * 38) > 0.2 ? 0.45 : 1;
+    // titreme saniyede 3'ten yavaş: hızlı yanıp sönme nöbet tetikleyebilir
+    let dim = flicker && Math.sin(clock * 16) > 0.2 ? 0.5 : 1;
     let glitch = spike + (Math.random() < 0.012 ? 0.45 : 0.04);
     let radius = 0.52 + Math.sin(clock * 2.1) * 0.012;
     let red = 0;
@@ -602,6 +778,9 @@ void main() {
     } else if (phase === 'black') {
       dim = message ? 1 : 0;
       radius = 6;
+    } else if (clue && clue.found) {
+      radius = 1.4;
+      glitch = spike;
     }
 
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, scene);
@@ -618,11 +797,14 @@ void main() {
   let last = performance.now();
 
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
     last = now;
     clock += dt;
 
-    if (entered) direct(dt);
+    if (entered) {
+      direct(dt);
+      runTasks(dt);
+    }
 
     if (phase === 'scare') {
       drawScare();
