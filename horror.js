@@ -317,15 +317,16 @@ void main() {
 
   /* ---------- hikâyenin sahneleri ---------- */
 
-  const cameos = [];   // Misafir, göz, mühür, televizyon
+  const cameos = [];   // yabancı, Misafir, göz
   let clue = null;     // fenerle aranan şey
   let holding = null;  // "kıpırdama" anı
 
   function show(type, options = {}) {
+    apparitions.length = 0; // yüzler sahnedekinin üstüne binmesin
     cameos.push({ type, x: 0.5, y: 0.5, size: 0.4, time: 5, peak: 1, age: 0, ...options });
   }
 
-  function drawGuest(x, height, alpha) {
+  function drawFigure(img, x, height, alpha) {
     const w = height * 420 / 900;
     const cy = H - height * 0.58;
     // arkasında soluk bir ışık, yoksa karanlıkta seçilmez
@@ -335,7 +336,7 @@ void main() {
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = alpha;
-    ctx.drawImage(Props.guest, x - w / 2, H - height * 0.98, w, height);
+    ctx.drawImage(img, x - w / 2, H - height * 0.98, w, height);
     ctx.globalAlpha = 1;
   }
 
@@ -346,21 +347,12 @@ void main() {
       if (c.age >= c.time) { cameos.splice(i, 1); continue; }
       const alpha = clamp(Math.min(c.age / 1.1, (c.time - c.age) / 0.2)) * c.peak;
       const size = c.size * H;
-      if (c.type === 'guest') {
-        drawGuest(c.x * W + rand(-0.8, 0.8), size, alpha);
+      if (c.type === 'guest' || c.type === 'stranger') {
+        drawFigure(Props[c.type], c.x * W + rand(-0.8, 0.8), size, alpha);
       } else if (c.type === 'eye') {
         const blink = c.age % 4.3 > 4.1 ? 0.1 : 1;
         const open = c.close ? clamp(1.4 - c.age / c.time * 1.6) : Math.min(blink, clamp(c.age / 1.6));
         Props.eye(ctx, c.x * W, c.y * H, Math.min(size, W * 0.45), torch, open, alpha, clock);
-      } else if (c.type === 'sigil') {
-        ctx.save();
-        ctx.globalAlpha = alpha * 0.65;
-        ctx.translate(c.x * W, c.y * H);
-        ctx.rotate(c.age * 0.07);
-        ctx.drawImage(Props.sigil, -size / 2, -size / 2, size, size);
-        ctx.restore();
-      } else {
-        Props.tv(ctx, c.x * W, c.y * H, Math.min(size, W * 0.7), clock, alpha);
       }
     }
   }
@@ -379,27 +371,22 @@ void main() {
       alpha = 1;
     } else {
       const near = clamp(1.5 - Math.hypot(torch.x - x, torch.y - y) / (H * 0.3));
-      alpha = clamp(clue.age) * ((clue.name === 'tv' ? 0.3 : 0.13) + near * 0.7);
+      alpha = clamp(clue.age) * (0.13 + near * 0.87);
     }
-    if (clue.name === 'tv') {
-      Props.tv(ctx, x, y, h * 1.05, clock, alpha);
-    } else {
-      const img = clue.img;
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.translate(x, y);
-      ctx.rotate(clue.found ? 0.015 : clue.tilt);
-      ctx.drawImage(img, -h * 0.39, -h / 2, h * 0.781, h);
-      ctx.restore();
-    }
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, y);
+    ctx.rotate(clue.found ? 0.015 : clue.tilt);
+    ctx.drawImage(clue.img, -h * 0.39, -h / 2, h * 0.781, h);
+    ctx.restore();
   }
 
   function drawHolding(dt) {
     if (!holding) return;
     holding.age += dt;
-    // Misafir yavaşça önünden geçiyor
+    // elinde fenerle biri yavaşça önünden geçiyor
     const p = clamp(holding.age / holding.length);
-    drawGuest(W * (-0.1 + p * 1.2), H * (0.9 + Math.sin(p * Math.PI) * 0.1), 0.95);
+    drawFigure(Props.stranger, W * (-0.1 + p * 1.2), H * (0.9 + Math.sin(p * Math.PI) * 0.1), 0.95);
   }
 
   /* ---------- hikâye motoru ---------- */
@@ -446,8 +433,8 @@ void main() {
   }
 
   async function find(name, prompt) {
-    const img = name === 'tv' ? null : Props.clue(name, shout);
-    clue = { name, img, x: pick([rand(0.13, 0.3), rand(0.7, 0.87)]), y: rand(0.25, 0.5), tilt: rand(-0.12, 0.12), age: 0, zoom: 0, found: false };
+    const img = Props.clue(name);
+    clue = { img, x: pick([rand(0.13, 0.3), rand(0.7, 0.87)]), y: rand(0.25, 0.5), tilt: rand(-0.12, 0.12), age: 0, zoom: 0, found: false };
     write(prompt, 'hint');
     let held = 0;
     await until(dt => {
@@ -460,7 +447,7 @@ void main() {
     write('');
     Sound.sting();
     spike = 0.5;
-    await wait(name === 'tv' ? 5 : 7);
+    await wait(6);
     clue = null;
     await wait(0.4);
   }
@@ -518,6 +505,7 @@ void main() {
   async function showCard(big, small, seconds) {
     card.querySelector('h1').textContent = big;
     card.querySelector('h2').textContent = small;
+    card.querySelector('p').textContent = '';
     card.querySelector('button').hidden = true;
     card.hidden = false;
     await wait(seconds);
@@ -525,13 +513,13 @@ void main() {
   }
 
   function save(index) {
-    try { localStorage.setItem('asagida-bolum', index); } catch {}
+    try { localStorage.setItem('hinter-bolum', index); } catch {}
   }
 
   function saved() {
     const asked = Number(new URLSearchParams(location.search).get('bolum')); // ?bolum=2
     if (asked >= 1 && asked <= EPISODES.length) return asked - 1;
-    try { return Number(localStorage.getItem('asagida-bolum')) || 0; } catch { return 0; }
+    try { return Number(localStorage.getItem('hinter-bolum')) || 0; } catch { return 0; }
   }
 
   async function playEpisode(index) {
@@ -554,6 +542,7 @@ void main() {
     const last = index + 1 >= EPISODES.length;
     card.querySelector('h1').textContent = last ? 'DEVAM EDECEK' : `BÖLÜM ${index + 1} SONU`;
     card.querySelector('h2').textContent = last ? NEXT_TITLE : `sırada: ${EPISODES[index + 1].name}`;
+    card.querySelector('p').textContent = last ? TRUE_NOTE : '';
     const button = card.querySelector('button');
     button.textContent = last ? 'baştan' : 'devam';
     button.hidden = false;
@@ -616,11 +605,11 @@ void main() {
       if ((nextWatcher -= dt) <= 0) { spawnWatcher(); nextWatcher = rand(4, 9); }
       if ((nextCameo -= dt) <= 0) { // bazen bir anlığına bir şeyler görünür
         if (!cameos.length) {
-          const type = pick(['eye', 'eye', 'guest', 'guest', 'sigil', 'tv']);
+          const type = pick(['stranger', 'stranger', 'guest', 'eye']);
           show(type, {
             x: pick([rand(0.12, 0.3), rand(0.7, 0.88)]),
             y: rand(0.25, 0.55),
-            size: type === 'guest' ? rand(0.3, 0.6) : type === 'tv' ? 0.28 : rand(0.18, 0.32),
+            size: type === 'eye' ? rand(0.18, 0.32) : rand(0.3, 0.6),
             time: rand(1.6, 3.5),
             peak: 0.75,
           });

@@ -1,4 +1,4 @@
-// Hikâyedeki çizimler: Misafir, üçgendeki göz, mühür, televizyon ve ipuçları.
+// Hikâyedeki çizimler: Misafir, üçgendeki göz, fenerli yabancı ve ipuçları.
 const Props = (() => {
   const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -140,76 +140,47 @@ const Props = (() => {
     g.restore();
   }
 
-  /* ---------- yerdeki mühür ---------- */
+  /* ---------- fenerli yabancı ---------- */
 
-  const sigil = (() => {
-    const [c, g] = layer(600, 600);
-    g.translate(300, 300);
-    g.strokeStyle = g.shadowColor = '#8a0d0d';
-    g.shadowBlur = 10;
-    g.lineCap = 'round';
-    for (const r of [280, 245, 150]) {
-      g.lineWidth = 3;
-      g.beginPath();
-      g.arc(rand(-3, 3), rand(-3, 3), r, 0, Math.PI * 2);
-      g.stroke();
-    }
-    const points = Array.from({ length: 7 }, (_, i) => {
-      const a = i / 7 * Math.PI * 2 - Math.PI / 2;
-      return [Math.cos(a) * 245, Math.sin(a) * 245];
-    });
-    for (let i = 0; i <= 7; i++) stroke(g, 2.5, [points[(i * 3) % 7], points[((i + 1) * 3) % 7]]);
-    for (let i = 0; i < 30; i++) {
-      g.save();
-      g.rotate(i / 30 * Math.PI * 2);
-      for (let s = 0; s < 3; s++) stroke(g, 2, [[rand(-11, 11), -rand(250, 275)], [rand(-11, 11), -rand(250, 275)]]);
-      g.restore();
-    }
+  const stranger = (() => {
+    const [c, g] = layer(420, 900);
+    g.lineCap = g.lineJoin = 'round';
+    g.fillStyle = g.strokeStyle = g.shadowColor = '#030303';
+    g.shadowBlur = 12;
+    g.beginPath(); // şapka
+    g.ellipse(205, 178, 82, 17, -0.05, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.moveTo(165, 175);
+    g.quadraticCurveTo(168, 100, 207, 112);
+    g.quadraticCurveTo(250, 104, 246, 172);
+    g.fill();
+    g.beginPath(); // kafa
+    g.ellipse(206, 215, 40, 46, 0, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath(); // uzun palto
+    g.moveTo(150, 265);
+    g.quadraticCurveTo(206, 235, 262, 265);
+    g.quadraticCurveTo(292, 420, 312, 700);
+    g.lineTo(100, 700);
+    g.quadraticCurveTo(122, 420, 150, 265);
+    g.fill();
+    stroke(g, 52, [[172, 690], [166, 890]]);
+    stroke(g, 52, [[244, 690], [254, 890]]);
+    stroke(g, 34, [[155, 285], [112, 430], [118, 555]]);
+    stroke(g, 34, [[258, 285], [322, 390], [338, 478]]);
+    // elindeki gaz lambası
+    const glow = g.createRadialGradient(342, 545, 4, 342, 545, 78);
+    glow.addColorStop(0, 'rgba(255,214,130,1)');
+    glow.addColorStop(0.2, 'rgba(235,160,60,.75)');
+    glow.addColorStop(1, 'rgba(235,160,60,0)');
+    g.shadowBlur = 0;
+    g.fillStyle = glow;
+    g.fillRect(264, 467, 156, 156);
+    stroke(g, 4, [[338, 480], [318, 520], [366, 520], [338, 480]]);
+    stroke(g, 5, [[320, 520], [320, 575], [364, 575], [364, 520]]);
     return c;
   })();
-
-  /* ---------- fişi olmayan televizyon ---------- */
-
-  const [static_, staticCtx] = layer(160, 120);
-  const pixels = staticCtx.createImageData(160, 120);
-
-  function tv(g, x, y, w, time, alpha) {
-    const h = w * 0.78;
-    g.save();
-    g.globalAlpha = alpha;
-    g.translate(x - w / 2, y - h / 2);
-    g.strokeStyle = '#1b1612';
-    g.lineCap = 'round';
-    stroke(g, w * 0.012, [[w * 0.32, -w * 0.2], [w * 0.47, 0], [w * 0.68, -w * 0.24]]);
-    g.fillStyle = '#1d140e';
-    g.fillRect(0, 0, w, h);
-    for (let i = 0; i < pixels.data.length; i += 4) {
-      const v = Math.random() * 170;
-      pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = v;
-      pixels.data[i + 3] = 255;
-    }
-    staticCtx.putImageData(pixels, 0, 0);
-    const sx = w * 0.07, sy = h * 0.09, sw = w * 0.68, sh = h * 0.8;
-    g.drawImage(static_, sx, sy, sw, sh);
-    g.save();
-    g.beginPath();
-    g.rect(sx, sy, sw, sh);
-    g.clip();
-    // karıncaların arasında yaklaşan Misafir
-    const near = 0.9 + (time % 9) / 9;
-    g.globalAlpha = alpha * (0.55 + 0.35 * Math.sin(time * 1.7));
-    g.drawImage(guest, sx + sw * 0.5 - sh * near * 0.23, sy + sh * 0.12, sh * near * 0.467, sh * near);
-    g.fillStyle = 'rgba(0,0,0,.35)';
-    for (let row = sy + (time * 60) % 7; row < sy + sh; row += 7) g.fillRect(sx, row, sw, 2);
-    g.restore();
-    g.fillStyle = '#6b5a45';
-    for (const k of [0.25, 0.45]) {
-      g.beginPath();
-      g.arc(w * 0.875, h * k, w * 0.035, 0, Math.PI * 2);
-      g.fill();
-    }
-    g.restore();
-  }
 
   /* ---------- ipuçları ---------- */
 
@@ -230,96 +201,126 @@ const Props = (() => {
     return [c, g];
   }
 
-  function poster(who) {
-    const [c, g] = paper('#bfb497');
-    g.font = 'bold 92px Impact, "Arial Black", sans-serif';
-    g.fillText('KAYIP', 250, 108);
-    g.fillStyle = '#4b463c';
-    g.fillRect(120, 135, 260, 290);
-    g.fillStyle = '#15130f';
-    g.shadowColor = '#15130f';
-    g.shadowBlur = 22;
-    g.beginPath();
-    g.ellipse(250, 255, 66, 82, 0, 0, Math.PI * 2);
-    g.fill();
-    g.beginPath();
-    g.ellipse(250, 425, 118, 80, 0, Math.PI, 0);
-    g.fill();
-    g.shadowBlur = 0;
-    g.strokeStyle = '#d9d2c0';
-    for (let i = 0; i < 70; i++) stroke(g, 1.5, [[rand(195, 305), rand(228, 254)], [rand(195, 305), rand(228, 254)]]);
-    g.fillStyle = '#171310';
-    g.font = 'bold 40px "Courier New", monospace';
-    g.fillText(who, 250, 482, 440);
-    g.font = '23px "Courier New", monospace';
-    g.fillText('En son bodrum kapısında', 250, 530);
-    g.fillText('görüldü. 17 Kasım.', 250, 560);
+  // Gerçek belge sanılmasın diye hepsinin köşesine "temsilî" yazılır.
+  function mark(g) {
+    g.textAlign = 'right';
     g.fillStyle = '#6e0a0a';
-    g.font = 'bold 27px "Courier New", monospace';
-    g.fillText('ARAMAYIN', 250, 612);
-    return c;
+    g.font = 'italic 20px "Times New Roman", serif';
+    g.fillText('temsilî', 482, 624);
   }
 
-  function ledger(who) {
-    const [c, g] = paper('#b8ac8c');
-    eye(g, 250, 78, 56, { x: 250, y: 78 }, 1, 1, 0);
-    g.textAlign = 'center';
-    g.fillStyle = '#171310';
-    g.font = 'bold 30px "Times New Roman", serif';
-    g.fillText('BEKÇİLER DEFTERİ', 250, 160);
-    g.strokeStyle = 'rgba(60,50,35,.5)';
-    for (let y = 218; y < 620; y += 48) stroke(g, 1, [[30, y], [470, y]]);
-    g.textAlign = 'left';
-    g.font = '28px "Courier New", monospace';
-    const names = ['1987  N. Taşkın', '1994  H. Demirel', '2003  S. Akgün', '2011  B. Yalçın', '2019  E. Soylu', '2025  K. Aral'];
-    names.forEach((name, i) => {
-      const y = 208 + i * 48;
-      g.fillStyle = '#171310';
-      g.fillText(name, 56, y);
-      g.strokeStyle = '#6e0a0a';
-      stroke(g, 3, [[50, y - 8 + rand(-4, 4)], [390, y - 10 + rand(-4, 4)]]);
-    });
-    g.fillStyle = '#8c0b0b';
-    g.font = 'bold 44px "Courier New", monospace';
-    g.fillText(`2026  ${who}`, 56, 502, 400);
-    return c;
-  }
-
-  function drawing() {
-    const [c, g] = paper('#cfc9b6');
-    g.lineCap = g.lineJoin = 'round';
-    const crayon = (color, width, points) => {
-      g.strokeStyle = color;
-      for (let pass = 0; pass < 3; pass++) {
-        stroke(g, width / 2, points.map(([x, y]) => [x + rand(-4, 4), y + rand(-4, 4)]));
+  function newspaper() {
+    const [c, g] = paper('#b9ad90');
+    g.font = 'bold 66px "Times New Roman", serif';
+    g.fillText('MÜNCHEN', 250, 82);
+    stroke(g, 4, [[24, 102], [476, 102]]);
+    g.font = '22px "Times New Roman", serif';
+    g.fillText('März 1922', 250, 132);
+    stroke(g, 2, [[24, 146], [476, 146]]);
+    g.fillStyle = '#565044';
+    g.fillRect(262, 172, 208, 150);
+    g.fillStyle = 'rgba(30,24,18,.65)';
+    for (const x of [30, 262]) {
+      for (let y = x === 30 ? 176 : 350; y < 592; y += 14) {
+        let at = x;
+        while (at < x + 200) {
+          const w = Math.min(rand(8, 34), x + 208 - at);
+          g.fillRect(at, y, w, 5);
+          at += w + 6;
+        }
       }
-    };
-    crayon('#3a2a1c', 6, [[20, 90], [480, 90]]); // tavan
-    crayon('#111', 12, [[300, 520], [305, 230], [290, 135], [370, 125]]);
-    crayon('#111', 12, [[305, 520], [270, 590]]);
-    crayon('#111', 12, [[305, 520], [345, 590]]);
-    crayon('#111', 9, [[305, 260], [215, 420], [225, 560]]);
-    crayon('#111', 9, [[305, 260], [400, 420], [390, 560]]);
-    g.strokeStyle = '#111';
-    g.lineWidth = 4;
-    g.beginPath();
-    g.ellipse(400, 130, 34, 44, 1.5, 0, Math.PI * 2);
-    g.stroke();
-    crayon('#9a1111', 5, [[372, 132], [432, 128]]);
-    crayon('#2440a0', 7, [[120, 480], [120, 550], [100, 590]]); // küçük çocuk
-    crayon('#2440a0', 7, [[120, 550], [142, 590]]);
-    crayon('#2440a0', 7, [[88, 520], [152, 512]]);
-    g.beginPath();
-    g.arc(120, 455, 25, 0, Math.PI * 2);
-    g.stroke();
-    g.fillStyle = '#7a0d0d';
-    g.font = '30px "Comic Sans MS", "Segoe Print", cursive';
-    g.fillText('boynu hiç düzelmiyor', 250, 625);
+    }
+    mark(g);
     return c;
   }
 
-  // İpuçları oyuncunun adıyla, gerektiği anda çizilir.
-  const clue = (kind, who) => ({ poster, ledger, drawing })[kind](who);
+  // kardaki izler: ormandan kapıya, geri dönüşü yok (eski bir gece fotoğrafı gibi)
+  function tracks() {
+    const [c, g] = paper('#8f979c');
+    for (let i = 0; i < 9000; i++) { // karın pürüzü
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.18)' : 'rgba(40,50,60,.14)';
+      g.fillRect(rand(0, 500), rand(150, 640), rand(1, 4), rand(1, 3));
+    }
+    const sky = g.createLinearGradient(0, 0, 0, 220);
+    sky.addColorStop(0, '#10161c');
+    sky.addColorStop(1, '#4a535a');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, 500, 190);
+    for (const [shade, base, tall] of [['#222b2e', 188, 120], ['#0b0f0f', 215, 150]]) { // iki sıra çam
+      g.fillStyle = shade;
+      for (let x = -30; x < 520; x += rand(16, 32)) {
+        const height = rand(tall * 0.55, tall);
+        for (let k = 0; k < 4; k++) {
+          const y = base - height + k * height * 0.22;
+          g.beginPath();
+          g.moveTo(x, y);
+          g.lineTo(x - 8 - k * 5, y + height * 0.34);
+          g.lineTo(x + 8 + k * 5, y + height * 0.34);
+          g.fill();
+        }
+      }
+    }
+    for (let i = 0; i < 15; i++) { // uzaktan yakına büyüyen bot izleri
+      const t = i / 14;
+      const size = 0.45 + t * 0.75;
+      g.save();
+      g.translate(110 + t * 150 + (i % 2 ? 15 : -15) * size, 222 + t * t * 120 + t * 175);
+      g.rotate(-0.4 + rand(-0.1, 0.1));
+      g.scale(size, size);
+      for (const [dy, rx, ry, color] of [[-6, 10, 15, '#2c343c'], [17, 8, 8, '#2c343c'], [-9, 7, 11, '#3f4a53']]) {
+        g.fillStyle = color;
+        g.beginPath();
+        g.ellipse(0, dy, rx, ry, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.restore();
+    }
+    g.fillStyle = '#231b15'; // ahşap duvar ve kilidi kırık kapı
+    g.fillRect(190, 505, 270, 135);
+    g.strokeStyle = '#100c09';
+    for (let x = 200; x < 460; x += 22) stroke(g, 3, [[x, 505], [x + rand(-3, 3), 640]]);
+    g.fillStyle = '#050403';
+    g.fillRect(235, 522, 76, 118);
+    g.strokeStyle = '#9c9488';
+    stroke(g, 4, [[318, 575], [330, 584], [322, 600]]);
+    const shade = g.createRadialGradient(250, 330, 120, 250, 330, 440);
+    shade.addColorStop(0, 'rgba(0,0,0,0)');
+    shade.addColorStop(1, 'rgba(0,0,0,.65)');
+    g.fillStyle = shade;
+    g.fillRect(0, 0, 500, 640);
+    mark(g);
+    return c;
+  }
 
-  return { guest, eye, sigil, tv, clue };
+  function school() {
+    const [c, g] = paper('#c4bca4');
+    g.font = 'bold 36px "Times New Roman", serif';
+    g.fillText('SINIF YOKLAMASI', 250, 74);
+    g.font = '24px "Times New Roman", serif';
+    g.fillText('Nisan 1922', 250, 112);
+    g.strokeStyle = 'rgba(60,50,35,.55)';
+    for (let y = 160; y <= 560; y += 50) stroke(g, 1, [[30, y], [470, y]]);
+    stroke(g, 1, [[300, 130], [300, 560]]);
+    stroke(g, 1, [[385, 130], [385, 560]]);
+    g.strokeStyle = '#3a3128';
+    for (let y = 148; y < 550; y += 50) {
+      if (y === 348) continue;
+      stroke(g, 2, Array.from({ length: 18 }, (_, i) => [48 + i * rand(8, 11), y + rand(-7, 5)]));
+      for (const x of [336, 421]) stroke(g, 3, [[x - 8, y - 2], [x - 2, y + 6], [x + 12, y - 12]]);
+    }
+    g.textAlign = 'left';
+    g.fillStyle = '#171310';
+    g.font = '27px "Courier New", monospace';
+    g.fillText('Cäzilia G.', 48, 350);
+    g.textAlign = 'center';
+    g.fillStyle = '#8c0b0b';
+    g.font = 'bold 24px "Courier New", monospace';
+    for (const x of [343, 428]) g.fillText('yok', x, 349);
+    mark(g);
+    return c;
+  }
+
+  const clue = kind => ({ newspaper, tracks, school })[kind]();
+
+  return { guest, stranger, eye, clue };
 })();
