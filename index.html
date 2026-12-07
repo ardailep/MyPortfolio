@@ -1,90 +1,17 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Swaxilep (Teoman) · 3D Artist &amp; Game Developer</title>
-    <meta name="description" content="Swaxilep (Teoman) — 3D artist and game developer, sculpture student at Anadolu University. Posts, notes and contact.">
-    <meta name="theme-color" content="#ffffff">
-
-    <meta property="og:title" content="Swaxilep (Teoman)">
-    <meta property="og:description" content="3D artist and game developer. Posts, notes and contact.">
-    <meta property="og:image" content="https://swaxilep.com/shared/Profile.png">
-    <meta property="og:url" content="https://swaxilep.com">
-
-    <link rel="icon" type="image/png" href="shared/Icon.png">
-    <link rel="apple-touch-icon" href="shared/Icon.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/site.css?v=47">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>b̷̢a̶͜k̵̨m̸̧a̷</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='7' fill='%23bbb'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23600'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23000'/%3E%3C/svg%3E">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+    canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; cursor: none; }
+  </style>
 </head>
-
-<body data-page="profile" data-title-key="meta.home">
-
-    <main class="page" id="profilePage">
-        <div class="wrap">
-
-            <header class="intro">
-                <img class="intro-photo" id="pPhoto" src="shared/Profile.png" alt="" width="104" height="104">
-                <div>
-                    <h1><span id="pName"></span> <small id="pRealName"></small></h1>
-                    <p class="intro-headline" id="pHeadline"></p>
-                    <p class="intro-sub" id="pSub"></p>
-                </div>
-            </header>
-            <div class="intro-actions">
-                <a href="#contact" class="btn btn-primary" data-i18n="profile.contact"></a>
-                <a href="/notes" class="btn" data-i18n="profile.note"></a>
-            </div>
-
-            <section class="section" id="about">
-                <h2 data-i18n="about.title"></h2>
-                <div class="section-body prose" id="pAbout"></div>
-            </section>
-
-            <section class="section" id="posts">
-                <h2 data-i18n="activity.title"></h2>
-                <div class="section-body">
-                    <p class="status" id="activityStatus" data-i18n="posts.loading"></p>
-                    <ul class="post-rows" id="activityList"></ul>
-                    <p class="section-foot"><a href="/posts" class="text-link" data-i18n="activity.all"></a></p>
-                </div>
-            </section>
-
-            <section class="section" id="experience">
-                <h2 data-i18n="exp.title"></h2>
-                <div class="section-body entries" id="pExperience"></div>
-            </section>
-
-            <section class="section" id="education">
-                <h2 data-i18n="edu.title"></h2>
-                <div class="section-body entries" id="pEducation"></div>
-            </section>
-
-            <section class="section" id="skills">
-                <h2 data-i18n="skills.title"></h2>
-                <div class="section-body">
-                    <ul class="skills" id="pSkills"></ul>
-                </div>
-            </section>
-
-            <section class="section" id="contact">
-                <h2 data-i18n="contact.title"></h2>
-                <div class="section-body">
-                    <ul class="contact-list" id="contactList"></ul>
-                </div>
-            </section>
-        </div>
-    </main>
-
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script src="config.js?v=47"></script>
-    <script src="assets/site.js?v=47"></script>
-    <script src="assets/profile.js?v=47"></script>
-    <script src="assets/posts.js?v=47"></script>
-    <script src="assets/home.js?v=47"></script>
+<body>
+  <canvas id="void" aria-label="Aşağı doğru akan okunmaz yazılar ve garip resimler"></canvas>
+  <script src="horror.js"></script>
 </body>
-
 </html>
