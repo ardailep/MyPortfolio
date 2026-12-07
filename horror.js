@@ -300,7 +300,76 @@
   }
   grainCtx.putImageData(noise, 0, 0);
 
-  const wanted = () => Math.max(18, Math.min(55, Math.round(W * H / 32000)));
+  /* ---------- jumpscare ---------- */
+
+  function paintScream() {
+    const [c, g] = layer(800, 1000);
+    blot(g, 400, 500, 340, 490, '#cfc9bb', 'rgba(50,40,35,0)');
+    for (const side of [-1, 1]) {
+      const x = 400 + side * 140 + rand(-15, 15);
+      const y = 360 + rand(-25, 25);
+      blot(g, x, y, rand(95, 115), rand(105, 135), '#000', 'rgba(0,0,0,0)');
+      blot(g, x - side * 12, y + 8, 13, 13, '#fff', 'rgba(255,255,255,0)');
+      g.strokeStyle = 'rgba(90,0,0,.85)'; // gözlerden akanlar
+      for (let i = 0; i < 4; i++) {
+        let dx = x + rand(-50, 50);
+        let dy = y + 80;
+        g.lineWidth = rand(3, 10);
+        g.beginPath();
+        g.moveTo(dx, dy);
+        for (let s = 0; s < 5; s++) g.lineTo(dx += rand(-12, 12), dy += rand(20, 55));
+        g.stroke();
+      }
+    }
+    blot(g, 400, 720, 170, 230, '#0a0000', 'rgba(10,0,0,0)');
+    g.fillStyle = '#d6ceb4';
+    for (let x = 270; x < 530; x += 30) {
+      const bite = Math.sin(((x - 250) / 300) * Math.PI) * 190;
+      for (const [y, dir] of [[720 - bite, 1], [720 + bite, -1]]) { // sivri dişler
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + 26, y);
+        g.lineTo(x + rand(6, 20), y + dir * rand(35, 80));
+        g.fill();
+      }
+    }
+    g.globalCompositeOperation = 'source-atop';
+    for (let i = 0; i < 22000; i++) {
+      g.fillStyle = Math.random() < 0.65 ? 'rgba(0,0,0,.5)' : 'rgba(120,0,0,.3)';
+      g.fillRect(rand(0, 800), rand(0, 1000), rand(1, 5), rand(1, 5));
+    }
+    return c;
+  }
+
+  const SCARE_LENGTH = 1.3;
+  let scareIn = Infinity; // "gir"e basılana kadar korkutma yok
+  let scare = null;
+
+  function drawScare(dt) {
+    scare.age += dt;
+    const lunge = Math.min(1, scare.age / 0.14);
+    const h = H * (0.5 + lunge * 0.75 + scare.age * 0.12);
+    const w = h * 0.8;
+    const jolt = 26 * unit;
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#120000';
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(scare.img, (W - w) / 2 + rand(-jolt, jolt), (H - h) / 2 + rand(-jolt, jolt), w, h);
+    if (scare.age >= SCARE_LENGTH) { // aniden zifiri karanlık
+      scare = null;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  const gate = document.getElementById('gate');
+  gate.addEventListener('click', () => {
+    Sound.start();
+    gate.hidden = true;
+    scareIn = rand(9, 20);
+  });
+
+  const wanted = () =>Math.max(18, Math.min(55, Math.round(W * H / 32000)));
   while (words.length < wanted()) spawnWord(true);
   spawnImage(true);
 
@@ -310,6 +379,18 @@
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+
+    scareIn -= dt;
+    if (scareIn <= 0) {
+      scare = { img: paintScream(), age: 0 };
+      scareIn = rand(25, 55);
+      Sound.scream();
+    }
+    if (scare) {
+      drawScare(dt);
+      requestAnimationFrame(frame);
+      return;
+    }
 
     // tam silmiyoruz; eski kareler iz bırakıyor
     ctx.globalAlpha = 1;

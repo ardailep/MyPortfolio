@@ -8,10 +8,23 @@
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
     canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; cursor: none; }
+    #gate {
+      position: fixed; inset: 0; width: 100%; border: 0; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
+      background: rgba(0, 0, 0, .88); color: #b51414;
+      font: 3rem "Times New Roman", serif; letter-spacing: .5em;
+    }
+    #gate small { font-size: .9rem; letter-spacing: .1em; color: #9a968e; padding: 0 1rem; }
+    #gate[hidden] { display: none; }
   </style>
 </head>
 <body>
   <canvas id="void" aria-label="Aşağı doğru akan okunmaz yazılar ve garip resimler"></canvas>
+  <button id="gate" type="button">
+    <span>g̷i̶r̵</span>
+    <small>Yüksek ses ve ani korkutucu görüntüler içerir.</small>
+  </button>
+  <script src="sound.js"></script>
   <script src="horror.js"></script>
 </body>
 </html>
